@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>غابة بيسو — 99 ليلة | Biso's 99 Nights</title>
+  <meta name="theme-color" content="#0b0d10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="غابة بيسو" />
+  <link id="appIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230b0d10'/%3E%3Crect x='14' y='14' width='152' height='152' rx='28' fill='%2315181e' stroke='%23f59e0b' stroke-width='4'/%3E%3Crect x='50' y='124' width='80' height='16' rx='6' fill='%2378350f'/%3E%3Crect x='64' y='62' width='52' height='58' rx='10' fill='%23f97316'/%3E%3Crect x='74' y='44' width='32' height='66' rx='8' fill='%23facc15'/%3E%3Crect x='82' y='74' width='16' height='32' rx='4' fill='%23fef9c3'/%3E%3C/svg%3E" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0d10;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .hud-glass {
+      background: rgba(12, 14, 18, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .btn-blocky {
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-blocky:active {
+      transform: translateY(2px) scale(0.97);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-slow {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+  </style>
+<link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+</head>
+<body class="text-[var(--foreground)] antialiased">
+  <div id="app" class="relative w-full h-full overflow-hidden bg-[#0b0d10]">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="topHud" class="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3">
+      <!-- Left / Primary stats -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="hud-glass flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-[#f5f7fa]">
+          <span id="phaseIcon" class="text-base leading-none">☀️</span>
+          <span id="nightLabel" class="tabular-nums">ليلة 1 / 99</span>
+          <span class="h-3.5 w-px bg-white/15"></span>
+          <div class="flex items-center gap-0.5" id="heartsWrap" aria-label="Hearts"></div>
+        </div>
+
+        <div class="hud-glass flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#f5f7fa]">
+          <span class="flex items-center gap-1">🔥
+            <span class="relative h-2 w-12 sm:w-16 overflow-hidden rounded-full bg-white/15">
+              <span id="fireBar" class="absolute inset-y-0 left-0 rounded-full bg-amber-400 transition-all duration-150" style="width: 100%"></span>
+            </span>
+          </span>
+          <span class="h-3.5 w-px bg-white/15"></span>
+          <span class="flex items-center gap-1 tabular-nums">🪵 <span id="woodCount">0</span></span>
+          <span class="flex items-center gap-1 tabular-nums">⭐ <span id="starCount">0</span></span>
+          <span class="hidden sm:flex items-center gap-1 tabular-nums text-amber-300">🏆 <span id="bestNight">1</span></span>
+        </div>
+      </div>
+
+      <!-- Right / Controls -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="installBtn" class="btn-blocky hud-glass flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-white/10" title="Install">
+          <span>📲</span><span id="installBtnTxt" class="hidden sm:inline">تثبيت</span>
+        </button>
+        <button id="shopBtn" class="btn-blocky hud-glass flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-white/10">
+          <span>🛠️</span><span id="shopBtnTxt" class="hidden sm:inline">تطوير</span>
+        </button>
+        <button id="avatarBtn" class="btn-blocky hud-glass flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#f5f7fa] hover:bg-white/10">
+          <span>🖤</span><span id="avatarBtnTxt" class="hidden sm:inline">شخصيتي</span>
+        </button>
+        <button id="langBtn" class="btn-blocky hud-glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#f5f7fa] hover:bg-white/10">
+          EN
+        </button>
+        <button id="soundBtn" class="btn-blocky hud-glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#f5f7fa] hover:bg-white/10" title="Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtle event toast -->
+    <div id="toastWrap" class="pointer-events-none absolute left-1/2 top-16 sm:top-16 z-30 -translate-x-1/2">
+      <div id="toast" class="opacity-0 transition-all duration-300 hud-glass rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap shadow-lg">
+      </div>
+    </div>
+
+    <!-- Bottom Controls (Touch + Action hints) -->
+    <div id="bottomHud" class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-3 sm:p-4 hidden">
+      <!-- D-Pad for touch / mouse -->
+      <div id="dpad" class="pointer-events-auto relative h-28 w-28 sm:h-32 sm:w-32 opacity-85">
+        <button data-dir="up" class="dpad-btn hud-glass absolute left-1/2 top-0 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-xl text-sm font-bold text-[#f5f7fa] active:bg-amber-400/40">▲</button>
+        <button data-dir="down" class="dpad-btn hud-glass absolute bottom-0 left-1/2 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-xl text-sm font-bold text-[#f5f7fa] active:bg-amber-400/40">▼</button>
+        <button data-dir="left" class="dpad-btn hud-glass absolute left-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-sm font-bold text-[#f5f7fa] active:bg-amber-400/40">◀</button>
+        <button data-dir="right" class="dpad-btn hud-glass absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-sm font-bold text-[#f5f7fa] active:bg-amber-400/40">▶</button>
+        <div class="pointer-events-none absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10"></div>
+      </div>
+
+      <!-- Mini keyboard hint (desktop) -->
+      <div id="keyHint" class="hidden md:flex hud-glass items-center gap-2 rounded-full px-3 py-1 text-xs text-white/75">
+        <span>WASD / الأسهم: حركة</span>
+        <span>•</span>
+        <span>Space: فأس / حطب</span>
+        <span>•</span>
+        <span>Shift: فلاش وركض</span>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="pointer-events-auto flex items-end gap-2">
+        <button id="flashBtn" class="btn-blocky hud-glass relative flex h-14 w-14 flex-col items-center justify-center rounded-2xl border-amber-400/40 text-[#f5f7fa] hover:bg-amber-400/15">
+          <span class="text-lg leading-none">🔦</span>
+          <span id="flashTxt" class="text-xs font-bold leading-tight text-amber-200">فلاش</span>
+          <span id="flashCd" class="absolute inset-0 rounded-2xl bg-black/50 text-xs font-bold flex items-center justify-center hidden"></span>
+        </button>
+        <button id="actionBtn" class="btn-blocky flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2 border-amber-300/70 bg-amber-500/90 text-[#111318] shadow-lg shadow-amber-900/40 hover:bg-amber-400">
+          <span id="actionIcon" class="text-xl leading-none">🪓</span>
+          <span id="actionTxt" class="text-xs font-extrabold leading-tight">اقطع</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Start Overlay (shows live animated forest campfire behind) -->
+    <div id="startOverlay" class="absolute inset-0 z-40 flex items-center justify-center bg-black/35 p-4">
+      <div class="hud-glass float-slow w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border border-white/15">
+        <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#15181e] border border-amber-400/40 text-3xl shadow-inner">
+          🔥
+        </div>
+        <h1 id="titleTxt" class="text-2xl sm:text-3xl font-black tracking-tight text-[#f8fafc]">
+          غابة بيسو — 99 ليلة
+        </h1>
+        <p id="subtitleTxt" class="mt-2 text-xs sm:text-sm text-white/75 leading-relaxed">
+          اجمعي الحطب، حافظي على النار شغالة، اسبحي بالبركة للسرعة، واهربي من غزلان الظل بالليل!
+        </p>
+
+        <div class="mt-4 flex items-center justify-center gap-2 text-xs text-white/70">
+          <span class="rounded-lg bg-white/10 px-2.5 py-1">🖤 ستايل روبلوكس</span>
+          <span class="rounded-lg bg-white/10 px-2.5 py-1">🏊 بركة سباحة</span>
+          <span class="rounded-lg bg-white/10 px-2.5 py-1">🤟 كلمات إشارة</span>
+        </div>
+
+        <button id="playBtn" class="btn-blocky mt-5 w-full rounded-2xl border-2 border-amber-200/70 bg-amber-400 py-3 text-base font-black text-[#111318] shadow-lg shadow-amber-900/40 hover:bg-amber-300">
+          ابدي اللعب! ▶
+        </button>
+        <div class="mt-3 flex items-center justify-center gap-2">
+          <button id="startAvatarBtn" class="btn-blocky rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-[#f5f7fa] hover:bg-white/20">
+            🖤 عدّلي شخصيتك
+          </button>
+          <button id="startLangBtn" class="btn-blocky rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-[#f5f7fa] hover:bg-white/20">
+            English / عربي
+          </button>
+        </div>
+        <button id="startInstallBtn" class="btn-blocky mt-2.5 w-full rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">
+          📲 ثبّتي اللعبة على الشاشة الرئيسية
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overOverlay" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-4">
+      <div class="hud-glass w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border border-white/15">
+        <div id="overEmoji" class="mx-auto mb-2 text-5xl">🌙</div>
+        <h2 id="overTitle" class="text-2xl font-black text-[#f8fafc]">انتهت المغامرة!</h2>
+        <p id="overStats" class="mt-2 text-sm text-amber-200 font-semibold"></p>
+        <div class="mt-4 grid grid-cols-3 gap-2 text-xs">
+          <div class="rounded-xl bg-white/10 p-2.5">
+            <div class="text-white/60" id="lblNights">الليالي</div>
+            <div id="resNights" class="mt-0.5 text-lg font-black text-[#f8fafc] tabular-nums">1</div>
+          </div>
+          <div class="rounded-xl bg-white/10 p-2.5">
+            <div class="text-white/60" id="lblStars">النجوم</div>
+            <div id="resStars" class="mt-0.5 text-lg font-black text-amber-300 tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-white/10 p-2.5">
+            <div class="text-white/60" id="lblBest">أعلى ليلة</div>
+            <div id="resBest" class="mt-0.5 text-lg font-black text-emerald-300 tabular-nums">1</div>
+          </div>
+        </div>
+        <button id="retryBtn" class="btn-blocky mt-5 w-full rounded-2xl border-2 border-amber-200/70 bg-amber-400 py-3 text-base font-black text-[#111318] hover:bg-amber-300">
+          العب مرة تانية ↻
+        </button>
+      </div>
+    </div>
+
+    <!-- Avatar Customization Modal -->
+    <div id="avatarModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+      <div class="hud-glass w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-white/15">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="avatarModalTitle" class="text-base font-black text-[#f8fafc]">🖤 خصّصي شخصية بيسو</h3>
+          <button id="closeAvatar" class="btn-blocky rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20">✕</button>
+        </div>
+
+        <div class="mt-3 flex justify-center">
+          <canvas id="avatarPreview" width="140" height="140" class="h-32 w-32 rounded-2xl border border-white/15 bg-[#12161d]"></canvas>
+        </div>
+
+        <div class="mt-4">
+          <div id="lblOutfit" class="text-xs font-bold text-white/70 mb-2">لون اللبس</div>
+          <div id="colorPalette" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="mt-4">
+          <div id="lblAcc" class="text-xs font-bold text-white/70 mb-2">الإكسسوار</div>
+          <div id="accGrid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <button id="saveAvatar" class="btn-blocky mt-4 w-full rounded-xl bg-amber-400 py-2.5 text-sm font-black text-[#111318] hover:bg-amber-300">
+          تمام! ✓
+        </button>
+      </div>
+    </div>
+
+    <!-- Camp Upgrades Modal -->
+    <div id="shopModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+      <div class="hud-glass w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-white/15">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="shopModalTitle" class="text-base font-black text-amber-300">🛠️ تطويرات المخيم</h3>
+          <button id="closeShop" class="btn-blocky rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20">✕</button>
+        </div>
+        <div id="shopItems" class="mt-3 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- Install / Add to Home Screen Modal -->
+    <div id="installModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div class="hud-glass w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-white/15">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="installModalTitle" class="text-base font-black text-emerald-300">📲 تثبيت على الشاشة الرئيسية</h3>
+          <button id="closeInstall" class="btn-blocky rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20">✕</button>
+        </div>
+
+        <p id="installIntro" class="mt-3 text-xs text-white/80 leading-relaxed">
+          عشان تثبّتي اللعبة كأيقونة على شاشة التلفون الرئيسية، لازم تفتحيها بمتصفح التلفون (Safari أو Chrome) مش جوّا شاشة الدردشة.
+        </p>
+
+        <div class="mt-3 space-y-2 text-xs">
+          <div class="rounded-2xl border border-white/10 bg-white/5 p-3">
+            <div id="iosTitle" class="font-bold text-[#f8fafc] mb-1">🍎 آيفون / iPad (Safari)</div>
+            <div id="iosSteps" class="text-white/75 leading-relaxed">
+              اضغطي على زر المشاركة <b>⬆️ Share</b> ← وبعدين اختاري <b>«إضافة إلى الشاشة الرئيسية»</b> ← <b>إضافة</b>.
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-white/10 bg-white/5 p-3">
+            <div id="andTitle" class="font-bold text-[#f8fafc] mb-1">🤖 أندرويد (Chrome)</div>
+            <div id="andSteps" class="text-white/75 leading-relaxed">
+              اضغطي على القائمة <b>⋮</b> فوق ← اختاري <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.
+            </div>
+          </div>
+        </div>
+
+        <button id="downloadGameBtn" class="btn-blocky mt-4 w-full rounded-xl bg-emerald-400 py-2.5 text-sm font-black text-[#0b0d10] hover:bg-emerald-300">
+          ⬇️ حمّلي ملف اللعبة (HTML)
+        </button>
+        <p id="downloadNote" class="mt-2 text-center text-xs text-white/55 leading-relaxed">
+          تقدري تحفظي الملف وتفتحيه بأي وقت حتى بدون نت!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------- Language / I18N ----------
+      let lang = 'ar';
+      const T = {
+        ar: {
+          title: 'غابة بيسو — 99 ليلة',
+          subtitle: 'اجمعي الحطب، حافظي على النار شغالة، اسبحي بالبركة للسرعة، واهربي من غزلان الظل بالليل!',
+          play: 'ابدي اللعب! ▶',
+          editAvatar: '🖤 عدّلي شخصيتك',
+          avatarBtn: 'شخصيتي',
+          shopBtn: 'تطوير',
+          installBtn: 'تثبيت',
+          startInstall: '📲 ثبّتي اللعبة على الشاشة الرئيسية',
+          installTitle: '📲 تثبيت على الشاشة الرئيسية',
+          installIntro: 'عشان تثبّتي اللعبة كأيقونة على شاشة التلفون الرئيسية، لازم تفتحيها بمتصفح التلفون (Safari أو Chrome) مش جوّا شاشة الدردشة.',
+          iosTitle: '🍎 آيفون / iPad (Safari)',
+          iosSteps: 'اضغطي على زر المشاركة <b>⬆️ Share</b> ← وبعدين اختاري <b>«إضافة إلى الشاشة الرئيسية»</b> ← <b>إضافة</b>.',
+          andTitle: '🤖 أندرويد (Chrome)',
+          andSteps: 'اضغطي على القائمة <b>⋮</b> فوق ← اختاري <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.',
+          downloadGame: '⬇️ حمّلي ملف اللعبة (HTML)',
+          downloadNote: 'احفظي الملف وافتحيه بمتصفح التلفون بأي وقت! (يحتاج نت أول مرة لتنسيق الألوان)',
+          installedMsg: 'تم تثبيت اللعبة على جهازك! 🎉',
+          night: 'ليلة',
+          actionChop: 'اقطع',
+          actionFeed: 'ولّع النار',
+          actionWave: 'سلّم',
+          actionGrab: 'خذ',
+          flash: 'فلاش',
+          keyHint: 'WASD / الأسهم: حركة • Space: فأس / حطب • Shift: فلاش وركض',
+          avatarTitle: '🖤 خصّصي شخصية بيسو',
+          outfit: 'لون اللبس',
+          acc: 'الإكسسوار',
+          done: 'تمام! ✓',
+          shopTitle: '🛠️ تطويرات المخيم',
+          overTitle: 'انتهت المغامرة!',
+          winTitle: 'مبروك! نجوتي 99 ليلة!',
+          retry: 'العب مرة تانية ↻',
+          lblNights: 'الليالي',
+          lblStars: 'النجوم',
+          lblBest: 'أعلى ليلة',
+          dayStart: '☀️ طلع الصبح! اجمعي حطب',
+          nightStart: '🌙 إجا الليل! خليكي قريبة من النار',
+          fireLow: '⚠️ النار رح تنطفي! جيبي حطب',
+          fireOut: 'النار انطفت!',
+          woodAdded: '+حطب للنار 🔥',
+          berryEat: 'توت القمر! +طاقة',
+          swimBoost: 'سباحة منعشة! سرعة ⚡',
+          buddySaved: 'صديق جديد!',
+          maxed: 'مكتمل ✓',
+          accNames: { cats: 'أذان قطة', crown: 'تاج نجمة', goggles: 'نظارة سباحة', hood: 'هودي', phones: 'سماعات', none: 'بدون' },
+          shop: {
+            torch: { name: 'فلاش أقوى', desc: 'يكبّر ضوء النار والفلاش' },
+            fins: { name: 'زعانف سرعة', desc: 'ركض وسباحة أسرع' },
+            lantern: { name: 'فانوس غابة', desc: 'يضيف ضوء أمان بالمخيم' },
+            tent: { name: 'خيمة بيسو', desc: 'تعالج +1 قلب كل صبح' }
+          },
+          signWords: [
+            { en: 'HI', ar: 'أهلاً', icon: '👋' },
+            { en: 'FRIEND', ar: 'صديقة', icon: '🤝' },
+            { en: 'SAFE', ar: 'أمان', icon: '🛡️' },
+            { en: 'BRAVE', ar: 'شجاعة', icon: '🤟' },
+            { en: 'SWIM', ar: 'سباحة', icon: '🏊' },
+            { en: 'STAR', ar: 'نجمة', icon: '⭐' }
+          ],
+          overDesc: (n, reason) => reason === 'win'
+            ? 'أنتي أسطورة! كملتي كل الـ 99 ليلة!'
+            : `صمدتي حتى الليلة ${n} — جربي تاني!`
+        },
+        en: {
+          title: "Biso's Forest — 99 Nights",
+          subtitle: 'Gather wood, keep the campfire blazing, swim in the pond for speed, and dodge shadow deer at night!',
+          play: 'Play Now! ▶',
+          editAvatar: '🖤 Customize Avatar',
+          avatarBtn: 'Avatar',
+          shopBtn: 'Upgrade',
+          installBtn: 'Install',
+          startInstall: '📲 Add to Home Screen',
+          installTitle: '📲 Add to Home Screen',
+          installIntro: 'To pin this game as an icon on your phone home screen, open it directly in Safari or Chrome instead of inside the chat viewer.',
+          iosTitle: '🍎 iPhone / iPad (Safari)',
+          iosSteps: 'Tap the <b>⬆️ Share</b> button → choose <b>"Add to Home Screen"</b> → tap <b>Add</b>.',
+          andTitle: '🤖 Android (Chrome)',
+          andSteps: 'Tap the menu <b>⋮</b> at the top → choose <b>"Install app"</b> or <b>"Add to Home screen"</b>.',
+          downloadGame: '⬇️ Download Game File (HTML)',
+          downloadNote: 'Save the file and open it in your phone browser anytime!',
+          installedMsg: 'Game installed on your device! 🎉',
+          night: 'Night',
+          actionChop: 'Chop',
+          actionFeed: 'Add Wood',
+          actionWave: 'Wave',
+          actionGrab: 'Take',
+          flash: 'Flash',
+          keyHint: 'WASD / Arrows: Move • Space: Chop / Fire • Shift: Flash Dash',
+          avatarTitle: "🖤 Customize Biso's Avatar",
+          outfit: 'Outfit Color',
+          acc: 'Accessory',
+          done: 'Done! ✓',
+          shopTitle: '🛠️ Camp Upgrades',
+          overTitle: 'Adventure Over!',
+          winTitle: 'You Survived 99 Nights!',
+          retry: 'Play Again ↻',
+          lblNights: 'Nights',
+          lblStars: 'Stars',
+          lblBest: 'Best Night',
+          dayStart: '☀️ Morning! Gather wood',
+          nightStart: '🌙 Night falls! Stay near fire',
+          fireLow: '⚠️ Fire is low! Add wood',
+          fireOut: 'The campfire went out!',
+          woodAdded: 'Campfire fueled! 🔥',
+          berryEat: 'Moon Berry! +Heal/Energy',
+          swimBoost: 'Fresh swim! Speed boost ⚡',
+          buddySaved: 'New friend!',
+          maxed: 'MAX ✓',
+          accNames: { cats: 'Cat Ears', crown: 'Star Crown', goggles: 'Swim Goggles', hood: 'Hoodie', phones: 'Headphones', none: 'None' },
+          shop: {
+            torch: { name: 'Super Flash', desc: 'Bigger light & stronger stun' },
+            fins: { name: 'Speed Fins', desc: 'Faster run & swim speed' },
+            lantern: { name: 'Forest Lantern', desc: 'Adds safe light posts' },
+            tent: { name: "Biso's Tent", desc: 'Heals +1 heart at dawn' }
+          },
+          signWords: [
+            { en: 'HI', ar: 'أهلاً', icon: '👋' },
+            { en: 'FRIEND', ar: 'صديقة', icon: '🤝' },
+            { en: 'SAFE', ar: 'أمان', icon: '🛡️' },
+            { en: 'BRAVE', ar: 'شجاعة', icon: '🤟' },
+            { en: 'SWIM', ar: 'سباحة', icon: '🏊' },
+            { en: 'STAR', ar: 'نجمة', icon: '⭐' }
+          ],
+          overDesc: (n, reason) => reason === 'win'
+            ? 'Legend! You completed all 99 nights!'
+            : `You reached Night ${n} — try again!`
+        }
+      };
+
+      const tr = (k) => T[lang][k];
+
+      // ---------- Audio (Web Audio procedural SFX) ----------
+      let audioCtx = null;
+      let soundOn = true;
+      function ensureAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+      function beep(freq, dur = 0.1, type = 'triangle', vol = 0.08, slide = 0) {
+        if (!soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+      const sfx = {
+        chop: () => { beep(190, 0.07, 'square', 0.05, -70); beep(110, 0.09, 'triangle', 0.06, -30); },
+        pickup: () => { beep(520, 0.07, 'sine', 0.06, 220); },
+        fire: () => { beep(280, 0.12, 'triangle', 0.07, 160); beep(420, 0.18, 'sine', 0.05, 190); },
+        star: () => { beep(660, 0.09, 'sine', 0.06); setTimeout(() => beep(880, 0.12, 'sine', 0.06), 60); },
+        splash: () => { beep(340, 0.11, 'sine', 0.05, -160); },
+        flash: () => { beep(780, 0.16, 'triangle', 0.07, -380); },
+        hurt: () => { beep(180, 0.22, 'sawtooth', 0.06, -90); },
+        dawn: () => { beep(440, 0.12, 'sine', 0.05); setTimeout(() => beep(554, 0.12, 'sine', 0.05), 110); setTimeout(() => beep(659, 0.2, 'sine', 0.06), 220); },
+        buddy: () => { beep(523, 0.09, 'triangle', 0.06); setTimeout(() => beep(659, 0.09, 'triangle', 0.06), 80); setTimeout(() => beep(784, 0.16, 'triangle', 0.07), 160); }
+      };
+
+      // ---------- Avatar Customization ----------
+      const OUTFITS = [
+        { id: 'black', body: '#1c1f26', trim: '#f59e0b', pants: '#0f1116', label: 'أسود / Black' },
+        { id: 'slate', body: '#334155', trim: '#38bdf8', pants: '#1e293b', label: 'رمادي / Slate' },
+        { id: 'crimson', body: '#991b1b', trim: '#fcd34d', pants: '#1f1618', label: 'أحمر / Crimson' },
+        { id: 'emerald', body: '#065f46', trim: '#a7f3d0', pants: '#0f1b18', label: 'أخضر / Emerald' },
+        { id: 'amber', body: '#b45309', trim: '#fef3c7', pants: '#271e15', label: 'عنبري / Amber' },
+        { id: 'snow', body: '#e5e7eb', trim: '#111827', pants: '#374151', label: 'أبيض / Snow' }
+      ];
+      const ACCESSORIES = ['cats', 'crown', 'goggles', 'hood', 'phones', 'none'];
+      let avatar = { outfit: 'black', acc: 'cats' };
+      let bestNight = 1;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('biso_99_nights_v1') || 'null');
+        if (saved) {
+          if (saved.avatar) avatar = saved.avatar;
+          if (saved.bestNight) bestNight = saved.bestNight;
+          if (saved.lang) lang = saved.lang;
+        }
+      } catch {}
+
+      function persist() {
+        try {
+          localStorage.setItem('biso_99_nights_v1', JSON.stringify({ avatar, bestNight, lang }));
+        } catch {}
+      }
+
+      // ---------- Canvas setup ----------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      let W = 800, H = 600, dpr = 1;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(300, rect.width);
+        H = Math.max(300, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ---------- World State ----------
+      const WORLD_R = 920; // circular blocky island forest
+      const POND = { x: 260, y: 120, rx: 125, ry: 88 };
+      const DAY_DUR = 22;   // seconds
+      const NIGHT_DUR = 22; // seconds
+
+      let state = 'menu'; // menu | playing | over | win
+      let time = 0;
+      let night = 1;
+      let phase = 'day'; // day | night
+      let phaseTime = 0;
+      let fireFuel = 100;
+      let wood = 0;
+      let stars = 0;
+      let hearts = 3;
+      let maxHearts = 3;
+      let lowFireWarned = false;
+      let shake = 0;
+      let toastTimer = 0;
+
+      const upgrades = { torch: 0, fins: 0, lantern: 0, tent: 0 };
+      const SHOP_DEF = [
+        { key: 'torch', max: 3, costWood: 3, costStar: 2, icon: '🔦' },
+        { key: 'fins', max: 3, costWood: 2, costStar: 2, icon: '🏊' },
+        { key: 'lantern', max: 4, costWood: 4, costStar: 1, icon: '🏮' },
+        { key: 'tent', max: 2, costWood: 5, costStar: 2, icon: '⛺' }
+      ];
+
+      const player = {
+        x: 0, y: 78, vx: 0, vy: 0,
+        dirX: 0, dirY: 1,
+        walkAnim: 0,
+        swingAnim: 0,
+        invuln: 0,
+        flashCd: 0,
+        flashPulse: 0,
+        swimBoost: 0,
+        inWater: false,
+        waveTimer: 0,
+        waveText: null
+      };
+
+      const cam = { x: 0, y: 20 };
+
+      let trees = [];
+      let rocks = [];
+      let flowers = [];
+      let drops = [];     // {x,y,kind:'wood'|'berry'|'star', bob, life}
+      let buddies = [];   // friendly lost Forest Buddies waving sign language cards
+      let lanterns = [];  // crafted light posts
+      let deer = [];      // Shadow Deer spirits at night
+      let particles = []; // fire embers, chips, splashes, stars
+      let fireflies = [];
+      let floatTexts = [];
+      let tapTarget = null;
+
+      // ---------- Helper ----------
+      const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const inPond = (x, y) => {
+        const dx = (x - POND.x) / POND.rx;
+        const dy = (y - POND.y) / POND.ry;
+        return dx * dx + dy * dy < 1;
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+        toastTimer = 2.6;
+      }
+
+      function addFloatText(x, y, text, color = '#fef08a') {
+        floatTexts.push({ x, y, text, color, life: 1.25, max: 1.25 });
+      }
+
+      function spawnParticles(x, y, count, color, speed = 70, size = 4, up = 40, gravity = 110) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = (0.3 + Math.random() * 0.8) * speed;
+          particles.push({
+            x, y, z: 6 + Math.random() * 14,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp * 0.65,
+            vz: up + Math.random() * 65,
+            color, size: size * (0.65 + Math.random() * 0.7),
+            life: 0.4 + Math.random() * 0.45,
+            max: 0.85,
+            gravity
+          });
+        }
+      }
+
+      function generateWorld() {
+        trees = [];
+        rocks = [];
+        flowers = [];
+        drops = [];
+        buddies = [];
+        lanterns = [];
+        deer = [];
+        particles = [];
+        floatTexts = [];
+        fireflies = [];
+
+        // Decorative blocky wildflowers
+        const flowerCols = ['#fde68a', '#f9a8d4', '#bae6fd', '#bbf7d0', '#ffffff'];
+        for (let i = 0; i < 65; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 135 + Math.random() * (WORLD_R - 170);
+          const x = Math.cos(a) * r, y = Math.sin(a) * r;
+          if (!inPond(x, y)) {
+            flowers.push({ x, y, col: flowerCols[i % flowerCols.length], sz: 3 + Math.random() * 2 });
+          }
+        }
+
+        // Rocks
+        for (let i = 0; i < 20; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 190 + Math.random() * (WORLD_R - 230);
+          const x = Math.cos(a) * r, y = Math.sin(a) * r;
+          if (!inPond(x, y) && dist(x, y, 0, 0) > 170) {
+            rocks.push({ x, y, s: 18 + Math.random() * 16 });
+          }
+        }
+
+        // Voxel pine trees
+        for (let i = 0; i < 52; i++) {
+          spawnTree();
+        }
+
+        // Starter wood logs & berries around camp
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + 0.3;
+          drops.push({ x: Math.cos(a) * 145, y: Math.sin(a) * 145, kind: 'wood', bob: Math.random() * 6 });
+        }
+        drops.push({ x: -130, y: 120, kind: 'star', bob: 0 });
+        drops.push({ x: POND.x - 10, y: POND.y, kind: 'star', bob: 1.5 });
+        drops.push({ x: 110, y: -150, kind: 'berry', bob: 2.2 });
+
+        // Friendly Lost Forest Buddy
+        spawnBuddy();
+
+        // Ambient fireflies
+        for (let i = 0; i < 36; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 90 + Math.random() * (WORLD_R - 140);
+          fireflies.push({
+            x: Math.cos(a) * r,
+            y: Math.sin(a) * r,
+            phase: Math.random() * Math.PI * 2,
+            sp: 0.6 + Math.random() * 0.9
+          });
+        }
+      }
+
+      function spawnTree() {
+        for (let tries = 0; tries < 25; tries++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 165 + Math.random() * (WORLD_R - 210);
+          const x = Math.cos(a) * r, y = Math.sin(a) * r;
+          if (inPond(x, y)) continue;
+          if (dist(x, y, POND.x, POND.y) < 155) continue;
+          if (trees.some(t => dist(t.x, t.y, x, y) < 76)) continue;
+          trees.push({
+            x, y,
+            hp: 3, maxHp: 3,
+            h: 58 + Math.random() * 24,
+            hitAnim: 0,
+            shade: Math.random()
+          });
+          return;
+        }
+      }
+
+      function spawnBuddy() {
+        const a = Math.random() * Math.PI * 2;
+        const r = 340 + Math.random() * 290;
+        let x = Math.cos(a) * r, y = Math.sin(a) * r;
+        if (inPond(x, y)) x -= 200;
+        const wordList = T[lang].signWords;
+        const w = wordList[Math.floor(Math.random() * wordList.length)];
+        buddies.push({
+          x, y,
+          saved: false,
+          col: ['#38bdf8', '#f472b6', '#34d399', '#fbbf24'][Math.floor(Math.random() * 4)],
+          signIdx: Math.floor(Math.random() * T.ar.signWords.length),
+          bob: Math.random() * 6
+        });
+      }
+
+      function spawnDeer() {
+        const count = Math.min(1 + Math.floor(night / 2), 6);
+        while (deer.length < count) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 460 + Math.random() * 240;
+          deer.push({
+            x: Math.cos(a) * r,
+            y: Math.sin(a) * r,
+            vx: 0, vy: 0,
+            stun: 0,
+            anim: Math.random() * 10,
+            alert: false
+          });
+        }
+      }
+
+      function resetGame() {
+        night = 1;
+        phase = 'day';
+        phaseTime = 0;
+        fireFuel = 100;
+        wood = 0;
+        stars = 0;
+        hearts = 3;
+        maxHearts = 3;
+        lowFireWarned = false;
+        upgrades.torch = 0;
+        upgrades.fins = 0;
+        upgrades.lantern = 0;
+        upgrades.tent = 0;
+
+        player.x = 0; player.y = 85;
+        player.vx = 0; player.vy = 0;
+        player.dirX = 0; player.dirY = 1;
+        player.invuln = 0;
+        player.flashCd = 0;
+        player.flashPulse = 0;
+        player.swimBoost = 0;
+        player.waveTimer = 0;
+        cam.x = 0; cam.y = 20;
+        tapTarget = null;
+
+        generateWorld();
+        updateHudDOM();
+      }
+
+      // ---------- Input ----------
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) {
+          e.preventDefault();
+        }
+        if (state === 'playing') {
+          if (k === ' ' || k === 'e') triggerAction();
+          if (k === 'shift' || k === 'f') triggerFlash();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      const dpadState = { up: false, down: false, left: false, right: false };
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const on = (e) => { e.preventDefault(); ensureAudio(); dpadState[dir] = true; tapTarget = null; };
+        const off = (e) => { e.preventDefault(); dpadState[dir] = false; };
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointercancel', off);
+        btn.addEventListener('pointerleave', off);
+      });
+
+      // Tap / drag on canvas to move smoothly
+      let pointerDown = false;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'playing') return;
+        ensureAudio();
+        pointerDown = true;
+        setTapTarget(e);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (pointerDown && state === 'playing') setTapTarget(e);
+      });
+      window.addEventListener('pointerup', () => { pointerDown = false; });
+
+      function setTapTarget(e) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        tapTarget = { x: cam.x + (sx - W / 2), y: cam.y + (sy - H / 2) };
+      }
+
+      // ---------- Player Actions ----------
+      function getNearestInteractable() {
+        // 1. Campfire if holding wood
+        if (wood > 0 && dist(player.x, player.y, 0, 0) < 92) {
+          return { type: 'fire' };
+        }
+        // 2. Unsaved forest buddy
+        for (const b of buddies) {
+          if (!b.saved && dist(player.x, player.y, b.x, b.y) < 68) {
+            return { type: 'buddy', obj: b };
+          }
+        }
+        // 3. Nearest tree
+        let bestT = null, bestD = 76;
+        for (const t of trees) {
+          const d = dist(player.x, player.y, t.x, t.y);
+          if (d < bestD) { bestD = d; bestT = t; }
+        }
+        if (bestT) return { type: 'tree', obj: bestT };
+        return null;
+      }
+
+      function triggerAction() {
+        if (state !== 'playing') return;
+        ensureAudio();
+        player.swingAnim = 0.28;
+        const target = getNearestInteractable();
+
+        if (!target) {
+          // Friendly wave animation if idle
+          sfx.chop();
+          return;
+        }
+        if (target.type === 'fire') {
+          const used = Math.min(wood, 2);
+          wood -= used;
+          fireFuel = clamp(fireFuel + used * 24, 0, 100);
+          lowFireWarned = false;
+          sfx.fire();
+          spawnParticles(0, -10, 14, '#fb923c', 65, 5, 95, 40);
+          addFloatText(0, -48, tr('woodAdded'), '#fdba74');
+          updateHudDOM();
+        } else if (target.type === 'buddy') {
+          rescueBuddy(target.obj);
+        } else if (target.type === 'tree') {
+          const t = target.obj;
+          t.hp -= 1;
+          t.hitAnim = 0.22;
+          shake = 3.5;
+          sfx.chop();
+          spawnParticles(t.x, t.y - 16, 8, '#4ade80', 75, 4, 55);
+          spawnParticles(t.x, t.y - 6, 4, '#a16207', 60, 4, 40);
+          if (t.hp <= 0) {
+            trees = trees.filter(x => x !== t);
+            drops.push({ x: t.x - 10, y: t.y + 6, kind: 'wood', bob: Math.random() * 6 });
+            drops.push({ x: t.x + 12, y: t.y - 4, kind: 'wood', bob: Math.random() * 6 });
+            if (Math.random() < 0.45) {
+              drops.push({ x: t.x, y: t.y + 12, kind: Math.random() < 0.55 ? 'star' : 'berry', bob: 1 });
+            }
+            spawnTree();
+          }
+        }
+      }
+
+      function rescueBuddy(b) {
+        b.saved = true;
+        stars += 2;
+        fireFuel = clamp(fireFuel + 10, 0, 100);
+        const sw = T[lang].signWords[b.signIdx];
+        player.waveTimer = 2.6;
+        player.waveText = `${sw.icon} ${sw.en} • ${sw.ar}`;
+        sfx.buddy();
+        spawnParticles(b.x, b.y - 18, 16, '#fde047', 85, 4, 75);
+        addFloatText(b.x, b.y - 52, `${sw.icon} ${sw.en} = ${sw.ar}`, '#fef08a');
+        showToast(`${tr('buddySaved')} ${sw.icon} ${sw.en} (${sw.ar}) +2⭐`);
+        // Spawn a new buddy later
+        setTimeout(() => {
+          if (state === 'playing' && buddies.filter(x => !x.saved).length < 2) {
+            spawnBuddy();
+          }
+        }, 4000);
+        updateHudDOM();
+      }
+
+      function triggerFlash() {
+        if (state !== 'playing' || player.flashCd > 0) return;
+        ensureAudio();
+        player.flashCd = Math.max(2.2, 4.2 - upgrades.torch * 0.6);
+        player.flashPulse = 0.65;
+        sfx.flash();
+        shake = 4.5;
+
+        const r = 180 + upgrades.torch * 55;
+        spawnParticles(player.x, player.y - 10, 16, '#fef08a', 140, 4, 30, 0);
+        // Stun & push nearby shadow deer
+        for (const d of deer) {
+          const dd = dist(player.x, player.y, d.x, d.y);
+          if (dd < r) {
+            d.stun = 2.8 + upgrades.torch * 0.8;
+            const ang = Math.atan2(d.y - player.y, d.x - player.x);
+            d.vx = Math.cos(ang) * 260;
+            d.vy = Math.sin(ang) * 260;
+            spawnParticles(d.x, d.y - 16, 10, '#facc15', 90, 4, 45);
+          }
+        }
+        // Quick forward dash!
+        player.vx += player.dirX * 260;
+        player.vy += player.dirY * 260;
+      }
+
+      // ---------- UI Buttons ----------
+      function startGame() {
+        ensureAudio();
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('overOverlay').classList.add('hidden');
+        document.getElementById('bottomHud').classList.remove('hidden');
+        resetGame();
+        state = 'playing';
+        showToast(tr('dayStart'));
+        sfx.dawn();
+      }
+
+      document.getElementById('playBtn').addEventListener('click', startGame);
+      document.getElementById('retryBtn').addEventListener('click', startGame);
+      document.getElementById('actionBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(); });
+      document.getElementById('flashBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerFlash(); });
+
+      document.getElementById('soundBtn').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+      });
+
+      function toggleLang() {
+        lang = lang === 'ar' ? 'en' : 'ar';
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        applyLangText();
+        persist();
+      }
+      document.getElementById('langBtn').addEventListener('click', toggleLang);
+      document.getElementById('startLangBtn').addEventListener('click', toggleLang);
+
+      function applyLangText() {
+        document.getElementById('titleTxt').textContent = tr('title');
+        document.getElementById('subtitleTxt').textContent = tr('subtitle');
+        document.getElementById('playBtn').textContent = tr('play');
+        document.getElementById('startAvatarBtn').textContent = tr('editAvatar');
+        document.getElementById('avatarBtnTxt').textContent = tr('avatarBtn');
+        document.getElementById('shopBtnTxt').textContent = tr('shopBtn');
+        document.getElementById('installBtnTxt').textContent = tr('installBtn');
+        document.getElementById('startInstallBtn').textContent = tr('startInstall');
+        document.getElementById('installModalTitle').textContent = tr('installTitle');
+        document.getElementById('installIntro').textContent = tr('installIntro');
+        document.getElementById('iosTitle').textContent = tr('iosTitle');
+        document.getElementById('iosSteps').innerHTML = tr('iosSteps');
+        document.getElementById('andTitle').textContent = tr('andTitle');
+        document.getElementById('andSteps').innerHTML = tr('andSteps');
+        document.getElementById('downloadGameBtn').textContent = tr('downloadGame');
+        document.getElementById('downloadNote').textContent = tr('downloadNote');
+        document.getElementById('langBtn').textContent = lang === 'ar' ? 'EN' : 'AR';
+        document.getElementById('flashTxt').textContent = tr('flash');
+        document.getElementById('keyHint').innerHTML = tr('keyHint');
+        document.getElementById('avatarModalTitle').textContent = tr('avatarTitle');
+        document.getElementById('lblOutfit').textContent = tr('outfit');
+        document.getElementById('lblAcc').textContent = tr('acc');
+        document.getElementById('saveAvatar').textContent = tr('done');
+        document.getElementById('shopModalTitle').textContent = tr('shopTitle');
+        document.getElementById('lblNights').textContent = tr('lblNights');
+        document.getElementById('lblStars').textContent = tr('lblStars');
+        document.getElementById('lblBest').textContent = tr('lblBest');
+        document.getElementById('retryBtn').textContent = tr('retry');
+        renderAvatarControls();
+        renderShop();
+        updateHudDOM();
+      }
+
+      // ---------- Home Screen Install / PWA ----------
+      let deferredPrompt = null;
+      try {
+        const iconHref = document.getElementById('appIconLink')?.href || '';
+        const manifest = {
+          name: "غابة بيسو — 99 ليلة | Biso's 99 Nights",
+          short_name: 'غابة بيسو',
+          description: "Biso's Roblox-style 99 Nights campfire survival game",
+          start_url: location.href.startsWith('http') ? location.href : './',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#0b0d10',
+          theme_color: '#0b0d10',
+          icons: iconHref ? [
+            { src: iconHref, sizes: '180x180', type: 'image/svg+xml', purpose: 'any' }
+          ] : []
+        };
+        const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const mLink = document.createElement('link');
+        mLink.rel = 'manifest';
+        mLink.href = URL.createObjectURL(mBlob);
+        document.head.appendChild(mLink);
+      } catch {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        document.getElementById('installModal').classList.add('hidden');
+        showToast(tr('installedMsg'));
+      });
+
+      function openInstall() {
+        ensureAudio();
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then((choice) => {
+            if (choice.outcome === 'accepted') {
+              showToast(tr('installedMsg'));
+            }
+            deferredPrompt = null;
+          }).catch(() => {
+            document.getElementById('installModal').classList.remove('hidden');
+          });
+          return;
+        }
+        document.getElementById('installModal').classList.remove('hidden');
+      }
+      function closeInstall() {
+        document.getElementById('installModal').classList.add('hidden');
+      }
+      document.getElementById('installBtn').addEventListener('click', openInstall);
+      document.getElementById('startInstallBtn').addEventListener('click', openInstall);
+      document.getElementById('closeInstall').addEventListener('click', closeInstall);
+
+      document.getElementById('downloadGameBtn').addEventListener('click', () => {
+        ensureAudio();
+        try {
+          const htmlSrc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlSrc], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'biso_99_nights.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          sfx.star();
+        } catch {}
+      });
+
+      // Avatar modal
+      function openAvatar() {
+        document.getElementById('avatarModal').classList.remove('hidden');
+        renderAvatarControls();
+        drawAvatarPreview();
+      }
+      function closeAvatar() {
+        document.getElementById('avatarModal').classList.add('hidden');
+        persist();
+      }
+      document.getElementById('avatarBtn').addEventListener('click', openAvatar);
+      document.getElementById('startAvatarBtn').addEventListener('click', openAvatar);
+      document.getElementById('closeAvatar').addEventListener('click', closeAvatar);
+      document.getElementById('saveAvatar').addEventListener('click', closeAvatar);
+
+      function renderAvatarControls() {
+        const pal = document.getElementById('colorPalette');
+        pal.innerHTML = '';
+        OUTFITS.forEach(o => {
+          const b = document.createElement('button');
+          b.className = `btn-blocky h-9 w-9 rounded-xl border-2 ${avatar.outfit === o.id ? 'border-amber-300 scale-105' : 'border-white/20'}`;
+          b.style.background = o.body;
+          b.title = o.label;
+          b.addEventListener('click', () => {
+            avatar.outfit = o.id;
+            renderAvatarControls();
+            drawAvatarPreview();
+          });
+          pal.appendChild(b);
+        });
+
+        const acc = document.getElementById('accGrid');
+        acc.innerHTML = '';
+        ACCESSORIES.forEach(a => {
+          const b = document.createElement('button');
+          b.className = `btn-blocky rounded-xl border px-2 py-2 text-xs font-bold ${
+            avatar.acc === a
+              ? 'border-amber-300 bg-amber-400/20 text-amber-200'
+              : 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10'
+          }`;
+          b.textContent = T[lang].accNames[a];
+          b.addEventListener('click', () => {
+            avatar.acc = a;
+            renderAvatarControls();
+            drawAvatarPreview();
+          });
+          acc.appendChild(b);
+        });
+      }
+
+      // Shop modal
+      function openShop() {
+        renderShop();
+        document.getElementById('shopModal').classList.remove('hidden');
+      }
+      function closeShop() {
+        document.getElementById('shopModal').classList.add('hidden');
+      }
+      document.getElementById('shopBtn').addEventListener('click', openShop);
+      document.getElementById('closeShop').addEventListener('click', closeShop);
+
+      function renderShop() {
+        const wrap = document.getElementById('shopItems');
+        wrap.innerHTML = '';
+        SHOP_DEF.forEach(item => {
+          const lvl = upgrades[item.key];
+          const cw = item.costWood + lvl * 2;
+          const cs = item.costStar + lvl;
+          const isMax = lvl >= item.max;
+          const canBuy = !isMax && wood >= cw && stars >= cs;
+          const meta = T[lang].shop[item.key];
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/5 p-3';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/40 text-xl">${item.icon}</div>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-[#f8fafc] truncate">${meta.name} <span class="text-amber-300">Lv.${lvl}/${item.max}</span></div>
+                <div class="text-xs text-white/60 truncate">${meta.desc}</div>
+              </div>
+            </div>
+            <button class="btn-blocky shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-black ${
+              isMax ? 'bg-emerald-500/20 text-emerald-300' :
+              canBuy ? 'bg-amber-400 text-[#111318] hover:bg-amber-300' :
+              'bg-white/10 text-white/40'
+            }" ${canBuy ? '' : 'disabled'}>
+              ${isMax ? tr('maxed') : `🪵${cw} ⭐${cs}`}
+            </button>
+          `;
+          if (canBuy) {
+            row.querySelector('button').addEventListener('click', () => {
+              ensureAudio();
+              wood -= cw;
+              stars -= cs;
+              upgrades[item.key] += 1;
+              sfx.star();
+              if (item.key === 'lantern') {
+                const ang = ((upgrades.lantern - 1) / 4) * Math.PI * 2 + 0.7;
+                lanterns.push({ x: Math.cos(ang) * 210, y: Math.sin(ang) * 210 });
+                showToast('🏮 +1');
+              }
+              if (item.key === 'tent') {
+                maxHearts = Math.min(5, 3 + upgrades.tent);
+                hearts = Math.min(maxHearts, hearts + 1);
+              }
+              renderShop();
+              updateHudDOM();
+            });
+          }
+          wrap.appendChild(row);
+        });
+      }
+
+      // ---------- Update Loop ----------
+      let autoChopTimer = 0;
+
+      function update(dt) {
+        time += dt;
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) {
+            document.getElementById('toast').style.opacity = '0';
+          }
+        }
+
+        // Update particles even on menu screen!
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.vz -= p.gravity * dt;
+          if (p.z < 0) { p.z = 0; p.vz *= -0.3; }
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Ambient campfire embers
+        if (fireFuel > 5 && Math.random() < dt * (7 + fireFuel * 0.08)) {
+          particles.push({
+            x: (Math.random() - 0.5) * 22,
+            y: (Math.random() - 0.5) * 10 - 6,
+            z: 18,
+            vx: (Math.random() - 0.5) * 18,
+            vy: (Math.random() - 0.5) * 10 - 8,
+            vz: 45 + Math.random() * 50,
+            color: Math.random() < 0.5 ? '#fb923c' : '#fde047',
+            size: 2.5 + Math.random() * 2.5,
+            life: 0.7 + Math.random() * 0.5,
+            max: 1.2,
+            gravity: -15
+          });
+        }
+
+        const modalOpen = !document.getElementById('avatarModal').classList.contains('hidden') ||
+                          !document.getElementById('shopModal').classList.contains('hidden') ||
+                          !document.getElementById('installModal').classList.contains('hidden');
+        if (state !== 'playing' || modalOpen) {
+          if (state !== 'playing') {
+            cam.x += (0 - cam.x) * dt * 2;
+            cam.y += (20 - cam.y) * dt * 2;
+          }
+          player.walkAnim = Math.sin(time * 2) * 0.12;
+          return;
+        }
+
+        // Day/Night progression
+        phaseTime += dt;
+        const limit = phase === 'day' ? DAY_DUR : NIGHT_DUR;
+        if (phaseTime >= limit) {
+          phaseTime = 0;
+          if (phase === 'day') {
+            phase = 'night';
+            showToast(tr('nightStart'));
+            spawnDeer();
+          } else {
+            // Survived the night!
+            phase = 'day';
+            night += 1;
+            stars += 1;
+            if (night > bestNight) { bestNight = night; persist(); }
+            if (upgrades.tent > 0 && hearts < maxHearts) {
+              hearts = Math.min(maxHearts, hearts + 1);
+            }
+            deer = [];
+            // Replenish a couple forest drops
+            for (let i = 0; i < 3; i++) {
+              const a = Math.random() * Math.PI * 2;
+              const r = 180 + Math.random() * 380;
+              const x = Math.cos(a) * r, y = Math.sin(a) * r;
+              if (!inPond(x, y)) {
+                drops.push({ x, y, kind: i === 0 ? 'star' : (i === 1 ? 'berry' : 'wood'), bob: Math.random() * 6 });
+              }
+            }
+            if (night > 99) {
+              endGame('win');
+              return;
+            }
+            sfx.dawn();
+            showToast(`${tr('dayStart')} • +1⭐`);
+            updateHudDOM();
+          }
+        }
+
+        // Fire fuel drain
+        const drain = phase === 'night' ? (2.25 + night * 0.015) : 1.05;
+        fireFuel = Math.max(0, fireFuel - drain * dt);
+        if (fireFuel < 28 && !lowFireWarned) {
+          lowFireWarned = true;
+          showToast(tr('fireLow'));
+        }
+        if (fireFuel <= 0) {
+          endGame('fire');
+          return;
+        }
+
+        // Player movement vector
+        let ix = 0, iy = 0;
+        if (keys['w'] || keys['arrowup'] || dpadState.up) iy -= 1;
+        if (keys['s'] || keys['arrowdown'] || dpadState.down) iy += 1;
+        if (keys['a'] || keys['arrowleft'] || dpadState.left) ix -= 1;
+        if (keys['d'] || keys['arrowright'] || dpadState.right) ix += 1;
+
+        if (ix !== 0 || iy !== 0) {
+          tapTarget = null;
+        } else if (tapTarget) {
+          const dx = tapTarget.x - player.x;
+          const dy = tapTarget.y - player.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 14) { ix = dx / d; iy = dy / d; }
+          else { tapTarget = null; }
+        }
+
+        const len = Math.hypot(ix, iy);
+        if (len > 0) {
+          ix /= len; iy /= len;
+          player.dirX = ix; player.dirY = iy;
+        }
+
+        const wasWater = player.inWater;
+        player.inWater = inPond(player.x, player.y);
+        if (player.inWater && !wasWater) {
+          sfx.splash();
+          player.swimBoost = 3.2;
+          spawnParticles(player.x, player.y, 12, '#7dd3fc', 70, 4, 45);
+          addFloatText(player.x, player.y - 40, tr('swimBoost'), '#7dd3fc');
+        }
+        if (player.swimBoost > 0) player.swimBoost -= dt;
+        if (player.inWater && Math.random() < dt * 8) {
+          particles.push({
+            x: player.x + (Math.random() - 0.5) * 18,
+            y: player.y + (Math.random() - 0.5) * 10,
+            z: 2, vx: (Math.random() - 0.5) * 18, vy: -8, vz: 20,
+            color: '#bae6fd', size: 3.5, life: 0.4, max: 0.4, gravity: 40
+          });
+        }
+
+        const speed = (178 + upgrades.fins * 28) * (player.swimBoost > 0 ? 1.25 : 1) * (player.inWater ? 0.96 : 1);
+        player.vx += (ix * speed - player.vx) * Math.min(1, dt * 11);
+        player.vy += (iy * speed - player.vy) * Math.min(1, dt * 11);
+
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+
+        // Keep inside circular forest island
+        const rP = Math.hypot(player.x, player.y);
+        if (rP > WORLD_R - 42) {
+          player.x = (player.x / rP) * (WORLD_R - 42);
+          player.y = (player.y / rP) * (WORLD_R - 42);
+        }
+
+        // Gentle collision with campfire stone ring
+        const dFire = dist(player.x, player.y, 0, 0);
+        if (dFire < 36 && dFire > 0.1) {
+          player.x = (player.x / dFire) * 36;
+          player.y = (player.y / dFire) * 36;
+        }
+
+        // Animation timers
+        const spd = Math.hypot(player.vx, player.vy);
+        if (spd > 15) player.walkAnim += dt * (spd * 0.068);
+        else player.walkAnim *= 0.9;
+        if (player.swingAnim > 0) player.swingAnim -= dt;
+        if (player.invuln > 0) player.invuln -= dt;
+        if (player.flashCd > 0) player.flashCd -= dt;
+        if (player.flashPulse > 0) player.flashPulse -= dt;
+        if (player.waveTimer > 0) player.waveTimer -= dt;
+        if (shake > 0) shake = Math.max(0, shake - dt * 16);
+
+        // Smooth camera follow
+        cam.x += (player.x - cam.x) * Math.min(1, dt * 6);
+        cam.y += (player.y - cam.y) * Math.min(1, dt * 6);
+
+        // Auto-collect drops
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+          d.bob += dt * 3;
+          const dd = dist(player.x, player.y, d.x, d.y);
+          if (dd < 46) {
+            if (d.kind === 'wood') {
+              wood += 1;
+              sfx.pickup();
+              addFloatText(d.x, d.y - 26, '+1 🪵', '#fde68a');
+            } else if (d.kind === 'star') {
+              stars += 1;
+              sfx.star();
+              addFloatText(d.x, d.y - 26, '+1 ⭐', '#facc15');
+            } else if (d.kind === 'berry') {
+              hearts = Math.min(maxHearts, hearts + 1);
+              fireFuel = clamp(fireFuel + 6, 0, 100);
+              sfx.star();
+              addFloatText(d.x, d.y - 26, tr('berryEat'), '#f9a8d4');
+            }
+            spawnParticles(d.x, d.y, 7, d.kind === 'star' ? '#facc15' : '#fde68a', 65, 3.5, 45);
+            drops.splice(i, 1);
+            updateHudDOM();
+          }
+        }
+
+        // Auto-feed campfire when standing right next to it with wood (feels awesome!)
+        if (wood > 0 && dFire < 68 && fireFuel < 94) {
+          autoChopTimer += dt;
+          if (autoChopTimer > 0.65) {
+            autoChopTimer = 0;
+            wood -= 1;
+            fireFuel = clamp(fireFuel + 22, 0, 100);
+            lowFireWarned = false;
+            sfx.fire();
+            spawnParticles(0, -10, 10, '#fb923c', 55, 4.5, 85, 40);
+            updateHudDOM();
+          }
+        }
+
+        // Auto-rescue friendly buddy on contact
+        for (const b of buddies) {
+          b.bob += dt * 2.6;
+          if (!b.saved && dist(player.x, player.y, b.x, b.y) < 42) {
+            rescueBuddy(b);
+          }
+        }
+
+        // Tree hit animation decay
+        for (const t of trees) {
+          if (t.hitAnim > 0) t.hitAnim -= dt;
+        }
+
+        // Update Shadow Deer Spirits at night
+        const safeR = getFireRadius();
+        for (const d of deer) {
+          d.anim += dt * 6;
+          if (d.stun > 0) {
+            d.stun -= dt;
+            d.x += d.vx * dt; d.y += d.vy * dt;
+            d.vx *= 0.92; d.vy *= 0.92;
+            continue;
+          }
+          const playerInSafe = isInSafeLight(player.x, player.y, safeR);
+          const dToP = dist(d.x, d.y, player.x, player.y);
+          let tx = player.x, ty = player.y;
+          let moveSpd = 88 + Math.min(night * 2.5, 58);
+
+          if (playerInSafe) {
+            // Patrol calmly around the edge of firelight
+            const ang = Math.atan2(d.y, d.x) + dt * 0.48;
+            tx = Math.cos(ang) * (safeR + 55);
+            ty = Math.sin(ang) * (safeR + 55);
+            moveSpd = 75;
+            d.alert = false;
+          } else {
+            d.alert = dToP < 360;
+          }
+
+          const ang = Math.atan2(ty - d.y, tx - d.x);
+          d.x += Math.cos(ang) * moveSpd * dt;
+          d.y += Math.sin(ang) * moveSpd * dt;
+
+          // Keep deer outside campfire light radius
+          const df = dist(d.x, d.y, 0, 0);
+          if (df < safeR - 8) {
+            d.x = (d.x / df) * (safeR - 8);
+            d.y = (d.y / df) * (safeR - 8);
+          }
+
+          // Hit player
+          if (dToP < 30 && player.invuln <= 0) {
+            hearts -= 1;
+            player.invuln = 1.6;
+            shake = 7;
+            sfx.hurt();
+            const kb = Math.atan2(player.y - d.y, player.x - d.x);
+            player.vx = Math.cos(kb) * 240;
+            player.vy = Math.sin(kb) * 240;
+            spawnParticles(player.x, player.y - 16, 12, '#f87171', 80, 4, 50);
+            updateHudDOM();
+            if (hearts <= 0) {
+              endGame('deer');
+              return;
+            }
+          }
+        }
+
+        // Update floating text
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.life -= dt;
+          ft.y -= 24 * dt;
+          if (ft.life <= 0) floatTexts.splice(i, 1);
+        }
+
+        // Refresh context action button label
+        const act = getNearestInteractable();
+        const actIcon = document.getElementById('actionIcon');
+        const actTxt = document.getElementById('actionTxt');
+        if (act && act.type === 'fire') {
+          actIcon.textContent = '🔥';
+          actTxt.textContent = tr('actionFeed');
+        } else if (act && act.type === 'buddy') {
+          actIcon.textContent = '👋';
+          actTxt.textContent = tr('actionWave');
+        } else {
+          actIcon.textContent = '🪓';
+          actTxt.textContent = tr('actionChop');
+        }
+
+        const cdEl = document.getElementById('flashCd');
+        if (player.flashCd > 0) {
+          cdEl.classList.remove('hidden');
+          cdEl.textContent = player.flashCd.toFixed(1);
+        } else {
+          cdEl.classList.add('hidden');
+        }
+
+        updateHudDOM();
+      }
+
+      function getFireRadius() {
+        return 108 + (fireFuel / 100) * 118 + upgrades.torch * 28 + Math.sin(time * 7) * 5;
+      }
+
+      function isInSafeLight(x, y, safeR) {
+        if (dist(x, y, 0, 0) < safeR - 14) return true;
+        for (const l of lanterns) {
+          if (dist(x, y, l.x, l.y) < 105) return true;
+        }
+        return false;
+      }
+
+      function endGame(reason) {
+        state = reason === 'win' ? 'win' : 'over';
+        if (night > bestNight) { bestNight = night; persist(); }
+        document.getElementById('bottomHud').classList.add('hidden');
+        document.getElementById('overOverlay').classList.remove('hidden');
+        document.getElementById('overEmoji').textContent = reason === 'win' ? '👑' : (reason === 'fire' ? '💨' : '🌙');
+        document.getElementById('overTitle').textContent = reason === 'win' ? tr('winTitle') : tr('overTitle');
+        document.getElementById('overStats').textContent = T[lang].overDesc(night, reason);
+        document.getElementById('resNights').textContent = Math.min(99, night);
+        document.getElementById('resStars').textContent = stars;
+        document.getElementById('resBest').textContent = bestNight;
+      }
+
+      function updateHudDOM() {
+        document.getElementById('phaseIcon').textContent = phase === 'day' ? '☀️' : '🌙';
+        document.getElementById('nightLabel').textContent = `${tr('night')} ${Math.min(99, night)} / 99`;
+        document.getElementById('woodCount').textContent = wood;
+        document.getElementById('starCount').textContent = stars;
+        document.getElementById('bestNight').textContent = bestNight;
+        const bar = document.getElementById('fireBar');
+        bar.style.width = `${Math.round(fireFuel)}%`;
+        bar.className = `absolute inset-y-0 left-0 rounded-full transition-all duration-150 ${
+          fireFuel > 50 ? 'bg-amber-400' : fireFuel > 25 ? 'bg-orange-500' : 'bg-red-500'
+        }`;
+
+        const hw = document.getElementById('heartsWrap');
+        let hHtml = '';
+        for (let i = 0; i < maxHearts; i++) {
+          hHtml += `<span class="text-xs leading-none">${i < hearts ? '❤️' : '🖤'}</span>`;
+        }
+        hw.innerHTML = hHtml;
+      }
+
+      // ---------- Drawing (Blocky Roblox-style 2.5D Voxel Graphics) ----------
+      function getNightAmount() {
+        // 0 = bright day, 1 = deep night
+        if (phase === 'day') {
+          if (phaseTime > DAY_DUR - 3.5) return (phaseTime - (DAY_DUR - 3.5)) / 3.5;
+          if (phaseTime < 2) return 1 - phaseTime / 2;
+          return 0;
+        } else {
+          if (phaseTime < 2.2) return Math.min(1, 0.25 + (phaseTime / 2.2) * 0.75);
+          if (phaseTime > NIGHT_DUR - 2.5) return Math.max(0, (NIGHT_DUR - phaseTime) / 2.5);
+          return 1;
+        }
+      }
+
+      function drawBox(c, x, y, w, h, d, topCol, frontCol) {
+        // Simple crisp 2.5D Roblox block
+        c.fillStyle = frontCol;
+        c.fillRect(x - w / 2, y - h, w, h);
+        c.fillStyle = topCol;
+        c.fillRect(x - w / 2, y - h - d, w, d);
+      }
+
+      function drawRobloxAvatar(c, x, y, scale, outfitId, acc, walkAnim, swingAnim, inWater, facingRight = true, waveUp = false) {
+        const o = OUTFITS.find(k => k.id === outfitId) || OUTFITS[0];
+        c.save();
+        c.translate(x, y);
+        c.scale(scale, scale);
+
+        // Ground shadow
+        if (!inWater) {
+          c.fillStyle = 'rgba(0,0,0,0.34)';
+          c.beginPath();
+          c.ellipse(0, 2, 16, 7, 0, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          // Water ripple ring
+          c.strokeStyle = 'rgba(186,230,253,0.75)';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.ellipse(0, -1, 18 + Math.sin(time * 6) * 3, 8, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
+
+        const bob = Math.abs(Math.sin(walkAnim)) * 3;
+        const legSwing = Math.sin(walkAnim) * 5;
+        const yOff = inWater ? 9 : 0;
+
+        // Legs (hidden slightly when swimming)
+        if (!inWater) {
+          c.fillStyle = o.pants;
+          c.fillRect(-9, -15 + legSwing * 0.6, 8, 15);
+          c.fillRect(1, -15 - legSwing * 0.6, 8, 15);
+          // Shoes
+          c.fillStyle = o.trim;
+          c.fillRect(-9, -3 + legSwing * 0.6, 8, 3);
+          c.fillRect(1, -3 - legSwing * 0.6, 8, 3);
+        }
+
+        // Torso (classic Roblox blocky torso)
+        c.fillStyle = o.body;
+        c.fillRect(-11, -35 - bob + yOff, 22, 22);
+        // Stylish trim stripe / hoodie pocket
+        c.fillStyle = o.trim;
+        c.fillRect(-7, -21 - bob + yOff, 14, 3);
+        c.fillRect(-11, -35 - bob + yOff, 22, 3);
+
+        // Left arm
+        const lArmY = waveUp ? -52 - bob + yOff + Math.sin(time * 12) * 3 : -34 - bob + yOff - legSwing * 0.5;
+        c.fillStyle = o.body;
+        c.fillRect(-18, lArmY, 7, 17);
+        c.fillStyle = '#f3cfb2'; // hand
+        c.fillRect(-18, waveUp ? lArmY - 2 : lArmY + 14, 7, 4);
+
+        // Right arm + blocky Axe
+        const rSwing = swingAnim > 0 ? Math.sin(swingAnim * 18) * 14 : legSwing * 0.5;
+        c.fillStyle = o.body;
+        c.fillRect(11, -34 - bob + yOff + rSwing * 0.5, 7, 17);
+        c.fillStyle = '#f3cfb2';
+        c.fillRect(11, -20 - bob + yOff + rSwing * 0.5, 7, 4);
+
+        if (swingAnim > 0 || state === 'playing') {
+          c.save();
+          c.translate(15, -18 - bob + yOff + rSwing * 0.5);
+          c.rotate(swingAnim > 0 ? -1.1 + Math.sin(swingAnim * 18) * 1.4 : (facingRight ? -0.3 : 0.3));
+          // Axe handle
+          c.fillStyle = '#92400e';
+          c.fillRect(-2, -16, 4, 18);
+          // Axe head
+          c.fillStyle = '#cbd5e1';
+          c.fillRect(0, -17, 10, 7);
+          c.fillStyle = '#f59e0b';
+          c.fillRect(7, -17, 3, 7);
+          c.restore();
+        }
+
+        // Head (iconic rounded square Roblox head)
+        const hy = -54 - bob + yOff;
+        c.fillStyle = '#f6d5b8';
+        c.beginPath();
+        c.roundRect(-10, hy, 20, 19, 5);
+        c.fill();
+
+        // Sleek dark hair framing head
+        c.fillStyle = '#14171f';
+        c.beginPath();
+        c.roundRect(-11, hy - 3, 22, 9, 4);
+        c.fill();
+        c.fillRect(-11, hy + 2, 4, 13);
+        c.fillRect(7, hy + 2, 4, 13);
+
+        // Eyes & friendly smile
+        const blink = (time % 4.5) > 4.35;
+        c.fillStyle = '#111318';
+        if (blink) {
+          c.fillRect(-6, hy + 10, 4, 1.5);
+          c.fillRect(2, hy + 10, 4, 1.5);
+        } else {
+          c.fillRect(-5, hy + 8, 3, 4);
+          c.fillRect(2, hy + 8, 3, 4);
+          c.fillStyle = '#ffffff';
+          c.fillRect(-4, hy + 9, 1.2, 1.2);
+          c.fillRect(3, hy + 9, 1.2, 1.2);
+        }
+        c.strokeStyle = '#111318';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(0, hy + 13, 3.2, 0.2, Math.PI - 0.2);
+        c.stroke();
+
+        // Accessories
+        if (acc === 'cats') {
+          c.fillStyle = '#111318';
+          c.beginPath(); c.moveTo(-10, hy); c.lineTo(-9, hy - 10); c.lineTo(-2, hy - 2); c.fill();
+          c.beginPath(); c.moveTo(10, hy); c.lineTo(9, hy - 10); c.lineTo(2, hy - 2); c.fill();
+          c.fillStyle = '#f59e0b';
+          c.beginPath(); c.moveTo(-8, hy - 2); c.lineTo(-7.5, hy - 7); c.lineTo(-4, hy - 3); c.fill();
+          c.beginPath(); c.moveTo(8, hy - 2); c.lineTo(7.5, hy - 7); c.lineTo(4, hy - 3); c.fill();
+        } else if (acc === 'crown') {
+          c.fillStyle = '#facc15';
+          c.beginPath();
+          c.moveTo(-9, hy - 1); c.lineTo(-9, hy - 9); c.lineTo(-4, hy - 5);
+          c.lineTo(0, hy - 12); c.lineTo(4, hy - 5); c.lineTo(9, hy - 9);
+          c.lineTo(9, hy - 1); c.closePath(); c.fill();
+        } else if (acc === 'goggles') {
+          c.fillStyle = '#0ea5e9';
+          c.fillRect(-9, hy - 4, 8, 5);
+          c.fillRect(1, hy - 4, 8, 5);
+          c.strokeStyle = '#e0f2fe';
+          c.lineWidth = 1;
+          c.strokeRect(-9, hy - 4, 8, 5);
+          c.strokeRect(1, hy - 4, 8, 5);
+        } else if (acc === 'hood') {
+          c.fillStyle = o.body;
+          c.beginPath();
+          c.roundRect(-13, hy - 5, 26, 12, 6);
+          c.fill();
+          c.fillStyle = o.trim;
+          c.fillRect(-13, hy + 4, 26, 2);
+        } else if (acc === 'phones') {
+          c.strokeStyle = '#f59e0b';
+          c.lineWidth = 3;
+          c.beginPath(); c.arc(0, hy + 2, 12.5, Math.PI, 0); c.stroke();
+          c.fillStyle = '#111318';
+          c.fillRect(-14, hy + 1, 4, 9);
+          c.fillRect(10, hy + 1, 4, 9);
+        }
+
+        c.restore();
+      }
+
+      function drawAvatarPreview() {
+        const pc = document.getElementById('avatarPreview').getContext('2d');
+        pc.clearRect(0, 0, 140, 140);
+        pc.fillStyle = '#1b2029';
+        pc.beginPath(); pc.ellipse(70, 118, 38, 11, 0, 0, Math.PI * 2); pc.fill();
+        drawRobloxAvatar(pc, 70, 116, 1.55, avatar.outfit, avatar.acc, 0, 0, false, true, false);
+      }
+
+      function draw() {
+        const nightAmt = getNightAmount();
+        const sx = (Math.random() - 0.5) * shake;
+        const sy = (Math.random() - 0.5) * shake;
+
+        // Ocean / outer abyss background
+        ctx.fillStyle = '#07111a';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.translate(W / 2 - cam.x + sx, H / 2 - cam.y + sy);
+
+        // Island rim shadow & blocky forest floor
+        ctx.fillStyle = '#132a1c';
+        ctx.beginPath();
+        ctx.arc(0, 14, WORLD_R, 0, Math.PI * 2);
+        ctx.fill();
+
+        const grd = ctx.createRadialGradient(0, 0, 90, 0, 0, WORLD_R);
+        grd.addColorStop(0, '#365a38');
+        grd.addColorStop(0.55, '#254329');
+        grd.addColorStop(1, '#1a3120');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(0, 0, WORLD_R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cozy stone camp circle
+        ctx.fillStyle = '#3f3b33';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 96, 66, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#524b3f';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 82, 54, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sparkling Swimming Pond (for Biso!)
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath();
+        ctx.ellipse(POND.x, POND.y, POND.rx + 10, POND.ry + 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.ellipse(POND.x, POND.y, POND.rx, POND.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(186,230,253,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(POND.x - 28 + Math.sin(time * 2) * 8, POND.y - 20, 44, 16, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wildflowers
+        for (const f of flowers) {
+          ctx.fillStyle = f.col;
+          ctx.fillRect(f.x - f.sz / 2, f.y - f.sz / 2, f.sz, f.sz);
+        }
+
+        // Biso's Tent upgrade
+        if (upgrades.tent > 0) {
+          drawTent(-118, -32);
+        }
+
+        // Build depth-sorted render list
+        const drawList = [];
+
+        // Campfire
+        drawList.push({ y: 0, fn: () => drawCampfire() });
+
+        // Lanterns
+        for (const l of lanterns) {
+          drawList.push({ y: l.y, fn: () => drawLantern(l.x, l.y) });
+        }
+
+        // Rocks
+        for (const r of rocks) {
+          drawList.push({ y: r.y, fn: () => {
+            ctx.fillStyle = 'rgba(0,0,0,0.28)';
+            ctx.beginPath(); ctx.ellipse(r.x, r.y + 4, r.s * 0.7, r.s * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+            drawBox(ctx, r.x, r.y, r.s, r.s * 0.55, r.s * 0.45, '#94a3b8', '#475569');
+          }});
+        }
+
+        // Trees
+        for (const t of trees) {
+          if (Math.abs(t.x - cam.x) > W / 2 + 120 || Math.abs(t.y - cam.y) > H / 2 + 140) continue;
+          drawList.push({ y: t.y, fn: () => drawTree(t) });
+        }
+
+        // Drops
+        for (const d of drops) {
+          drawList.push({ y: d.y, fn: () => drawDrop(d) });
+        }
+
+        // Forest buddies
+        for (const b of buddies) {
+          if (b.saved) continue;
+          drawList.push({ y: b.y, fn: () => drawBuddy(b) });
+        }
+
+        // Shadow Deer
+        for (const d of deer) {
+          drawList.push({ y: d.y, fn: () => drawDeer(d) });
+        }
+
+        // Player (Biso)
+        drawList.push({ y: player.y, fn: () => {
+          if (player.invuln > 0 && Math.floor(time * 12) % 2 === 0) return;
+          drawRobloxAvatar(
+            ctx, player.x, player.y, 1.0, avatar.outfit, avatar.acc,
+            player.walkAnim, player.swingAnim, player.inWater,
+            player.dirX >= 0, player.waveTimer > 0
+          );
+          if (player.waveTimer > 0 && player.waveText) {
+            ctx.font = 'bold 12px sans-serif';
+            const tw = ctx.measureText(player.waveText).width + 16;
+            ctx.fillStyle = 'rgba(12,14,18,0.88)';
+            ctx.beginPath(); ctx.roundRect(player.x - tw / 2, player.y - 84, tw, 24, 12); ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.textAlign = 'center';
+            ctx.fillText(player.waveText, player.x, player.y - 68);
+          }
+        }});
+
+        drawList.sort((a, b) => a.y - b.y);
+        for (const item of drawList) item.fn();
+
+        // Tap target ring
+        if (tapTarget && state === 'playing') {
+          ctx.strokeStyle = 'rgba(251,191,36,0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(tapTarget.x, tapTarget.y, 14 + Math.sin(time * 10) * 3, 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Flash burst ring
+        if (player.flashPulse > 0) {
+          const p = 1 - player.flashPulse / 0.65;
+          const r = (180 + upgrades.torch * 55) * p;
+          ctx.strokeStyle = `rgba(254,240,138,${1 - p})`;
+          ctx.lineWidth = 8 * (1 - p);
+          ctx.beginPath();
+          ctx.arc(player.x, player.y - 12, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.max);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.z - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating fireflies (extra glowing at night)
+        for (const f of fireflies) {
+          const glow = 0.35 + 0.65 * Math.abs(Math.sin(time * f.sp + f.phase));
+          const fx = f.x + Math.sin(time * 0.7 + f.phase) * 18;
+          const fy = f.y + Math.cos(time * 0.9 + f.phase) * 12;
+          ctx.fillStyle = `rgba(253,224,71,${glow * (0.25 + nightAmt * 0.7)})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Floating pickup texts
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 13px sans-serif';
+        for (const ft of floatTexts) {
+          ctx.globalAlpha = Math.max(0, ft.life / ft.max);
+          ctx.fillStyle = '#000';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        // Atmospheric Night Darkness overlay with Campfire + Lantern light cutouts!
+        if (nightAmt > 0.02) {
+          drawNightOverlay(nightAmt, sx, sy);
+        }
+      }
+
+      function drawTree(t) {
+        const wob = t.hitAnim > 0 ? Math.sin(t.hitAnim * 40) * 4 : 0;
+        const x = t.x + wob, y = t.y;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.ellipse(t.x, t.y + 5, 24, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Trunk
+        drawBox(ctx, x, y, 14, 24, 8, '#78350f', '#5c2d0e');
+
+        // Stacked voxel pine foliage
+        const g1 = t.shade > 0.5 ? '#166534' : '#14532d';
+        const g2 = t.shade > 0.5 ? '#22c55e' : '#16a34a';
+        const tiers = 3;
+        for (let i = 0; i < tiers; i++) {
+          const w = 48 - i * 11;
+          const h = 16;
+          const yy = y - 16 - i * 16;
+          drawBox(ctx, x, yy, w, h, 8, g2, g1);
+        }
+      }
+
+      function drawCampfire() {
+        const pulse = Math.sin(time * 9) * 3;
+        const safeR = getFireRadius();
+
+        // Warm ground glow
+        const g = ctx.createRadialGradient(0, 0, 12, 0, 0, safeR);
+        g.addColorStop(0, `rgba(251,146,60,${0.26 + (fireFuel / 100) * 0.22})`);
+        g.addColorStop(0.7, 'rgba(251,191,36,0.06)');
+        g.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, safeR, 0, Math.PI * 2); ctx.fill();
+
+        // Safe circle indicator at night
+        if (getNightAmount() > 0.3) {
+          ctx.strokeStyle = 'rgba(251,191,36,0.22)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, safeR - 8, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Stone ring
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          drawBox(ctx, Math.cos(a) * 26, Math.sin(a) * 18, 12, 8, 6, '#9ca3af', '#4b5563');
+        }
+        // Crossed logs
+        ctx.fillStyle = '#713f12';
+        ctx.fillRect(-16, -6, 32, 8);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(-6, -10, 12, 16);
+
+        // Voxel Flames
+        const fScale = 0.45 + (fireFuel / 100) * 0.85;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(-12 * fScale, -24 * fScale - pulse * 0.4, 24 * fScale, 20 * fScale + pulse * 0.4);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-7 * fScale, -32 * fScale - pulse * 0.7, 14 * fScale, 24 * fScale + pulse * 0.7);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(-3 * fScale, -18 * fScale, 6 * fScale, 12 * fScale);
+      }
+
+      function drawLantern(x, y) {
+        ctx.fillStyle = 'rgba(251,191,36,0.12)';
+        ctx.beginPath(); ctx.arc(x, y, 105, 0, Math.PI * 2); ctx.fill();
+        drawBox(ctx, x, y, 8, 38, 6, '#78350f', '#451a03');
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(x - 6, y - 48, 12, 12);
+        ctx.strokeStyle = '#111318';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 6, y - 48, 12, 12);
+      }
+
+      function drawTent(x, y) {
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath(); ctx.ellipse(x, y + 6, 46, 18, 0, 0, Math.PI * 2); ctx.fill();
+        // Stylish black & gold Roblox tent
+        ctx.fillStyle = '#1f2937';
+        ctx.beginPath(); ctx.moveTo(x - 42, y + 4); ctx.lineTo(x, y - 52); ctx.lineTo(x + 42, y + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.moveTo(x - 16, y + 4); ctx.lineTo(x, y - 26); ctx.lineTo(x + 16, y + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.moveTo(x - 10, y + 4); ctx.lineTo(x, y - 16); ctx.lineTo(x + 10, y + 4); ctx.closePath(); ctx.fill();
+      }
+
+      function drawDrop(d) {
+        const y = d.y + Math.sin(d.bob) * 3;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.ellipse(d.x, d.y + 4, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+        if (d.kind === 'wood') {
+          drawBox(ctx, d.x, y, 20, 9, 8, '#b45309', '#78350f');
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(d.x + 6, y - 9, 4, 9);
+        } else if (d.kind === 'star') {
+          ctx.fillStyle = '#facc15';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⭐', d.x, y + 2);
+        } else if (d.kind === 'berry') {
+          drawBox(ctx, d.x, y - 2, 12, 11, 7, '#f472b6', '#be185d');
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(d.x - 2, y - 16, 4, 5);
+        }
+      }
+
+      function drawBuddy(b) {
+        const bob = Math.sin(b.bob) * 2.5;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath(); ctx.ellipse(b.x, b.y + 3, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        // Cute small blocky buddy waving
+        ctx.fillStyle = b.col;
+        ctx.fillRect(b.x - 9, b.y - 26 + bob, 18, 18);
+        ctx.fillStyle = '#f6d5b8';
+        ctx.beginPath(); ctx.roundRect(b.x - 8, b.y - 42 + bob, 16, 15, 4); ctx.fill();
+        ctx.fillStyle = '#111318';
+        ctx.fillRect(b.x - 4, b.y - 36 + bob, 2.5, 3);
+        ctx.fillRect(b.x + 2, b.y - 36 + bob, 2.5, 3);
+        // Waving sign bubble
+        const sw = T[lang].signWords[b.signIdx];
+        ctx.fillStyle = 'rgba(12,14,18,0.85)';
+        ctx.beginPath(); ctx.roundRect(b.x - 18, b.y - 68 + bob, 36, 22, 10); ctx.fill();
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sw.icon, b.x, b.y - 52 + bob);
+      }
+
+      function drawDeer(d) {
+        const hop = Math.abs(Math.sin(d.anim)) * 6;
+        const x = d.x, y = d.y - hop;
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath(); ctx.ellipse(d.x, d.y + 4, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Dark charcoal blocky Shadow Deer spirit
+        const bodyCol = d.stun > 0 ? '#713f12' : '#0f1116';
+        ctx.fillStyle = bodyCol;
+        ctx.fillRect(x - 16, y - 34, 32, 20);
+        // Legs
+        ctx.fillRect(x - 14, y - 16, 6, 16);
+        ctx.fillRect(x + 8, y - 16, 6, 16);
+        // Neck & head
+        ctx.fillRect(x - 7, y - 56, 14, 24);
+        ctx.fillRect(x - 11, y - 62, 22, 16);
+        // Tall blocky antlers
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x - 16, y - 80, 4, 20);
+        ctx.fillRect(x - 21, y - 74, 8, 4);
+        ctx.fillRect(x + 12, y - 80, 4, 20);
+        ctx.fillRect(x + 13, y - 74, 8, 4);
+        // Glowing eyes (amber if stunned, crisp red-orange if hunting)
+        ctx.fillStyle = d.stun > 0 ? '#facc15' : (d.alert ? '#ef4444' : '#fb923c');
+        ctx.fillRect(x - 7, y - 56, 5, 4);
+        ctx.fillRect(x + 2, y - 56, 5, 4);
+      }
+
+      // Offscreen mask for smooth campfire darkness cutout
+      const lightCanvas = document.createElement('canvas');
+      const lctx = lightCanvas.getContext('2d');
+
+      function drawNightOverlay(nightAmt, sx, sy) {
+        if (lightCanvas.width !== W || lightCanvas.height !== H) {
+          lightCanvas.width = W;
+          lightCanvas.height = H;
+        }
+        lctx.clearRect(0, 0, W, H);
+        lctx.fillStyle = `rgba(6,8,14,${nightAmt * 0.72})`;
+        lctx.fillRect(0, 0, W, H);
+
+        lctx.globalCompositeOperation = 'destination-out';
+        const punch = (wx, wy, r) => {
+          const px = W / 2 + (wx - cam.x) + sx;
+          const py = H / 2 + (wy - cam.y) + sy;
+          const gr = lctx.createRadialGradient(px, py, r * 0.15, px, py, r);
+          gr.addColorStop(0, 'rgba(0,0,0,1)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          lctx.fillStyle = gr;
+          lctx.beginPath(); lctx.arc(px, py, r, 0, Math.PI * 2); lctx.fill();
+        };
+
+        punch(0, 0, getFireRadius() + 28);
+        punch(player.x, player.y - 12, 92 + upgrades.torch * 28 + (player.flashPulse > 0 ? 180 : 0));
+        for (const l of lanterns) punch(l.x, l.y - 20, 125);
+        lctx.globalCompositeOperation = 'source-over';
+
+        ctx.drawImage(lightCanvas, 0, 0);
+      }
+
+      // ---------- Main Loop ----------
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      applyLangText();
+      generateWorld();
+      drawAvatarPreview();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+<a href="index.html" dir="ltr" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:rgba(12,14,20,0.78);border:1px solid rgba(255,255,255,0.22);color:#fef08a;font:700 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">↩ ألعابي</a>
+</body>
+</html>

@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مدينة وحوش وطمأنينة 3D | Town of Calm &amp; Monsters</title>
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="وحوش وطمأنينة" />
+  <link id="appIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230b0d12'/%3E%3Crect x='14' y='14' width='152' height='152' rx='28' fill='%23161b26' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpolygon points='90,34 146,84 34,84' fill='%23f59e0b'/%3E%3Crect x='46' y='84' width='88' height='62' rx='6' fill='%231e2433' stroke='%23f59e0b' stroke-width='3'/%3E%3Crect x='76' y='108' width='28' height='38' rx='4' fill='%23fde68a'/%3E%3C/svg%3E" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; height: 100%;
+      overflow: hidden; background: #0b0d12;
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    #glCanvas { display: block; width: 100%; height: 100dvh; height: 100%; touch-action: none; }
+    .rb-glass {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #111827;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+    }
+    .rb-dark {
+      background: rgba(15, 18, 25, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fafc;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    .rb-btn { transition: transform 0.08s ease, background-color 0.15s ease; }
+    .rb-btn:active { transform: scale(0.92); }
+    .modal-scroll { max-height: 78vh; overflow-y: auto; touch-action: pan-y; }
+    #nightModeBody .rb-glass {
+      background: rgba(17, 21, 31, 0.74);
+      border-color: rgba(255,255,255,0.18);
+      color: #f8fafc;
+    }
+    #joyZone { touch-action: none; }
+  </style>
+<link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+</head>
+<body class="antialiased">
+  <div id="app" class="relative w-full overflow-hidden bg-[#5cb6f5]" style="height:100dvh;">
+    <canvas id="glCanvas"></canvas>
+
+    <!-- Top-Left: Roblox-style compact pill cluster -->
+    <div id="topLeft" class="pointer-events-auto absolute left-2.5 top-2.5 z-20 flex items-center gap-1.5" dir="ltr">
+      <button id="soundBtn" class="rb-btn rb-dark flex h-9 w-9 items-center justify-center rounded-full text-sm" title="Sound">🔊</button>
+      <button id="langBtn" class="rb-btn rb-dark flex h-9 items-center justify-center rounded-full px-3 text-xs font-extrabold">EN</button>
+      <button id="bagBtnTop" class="rb-btn rb-dark flex h-9 items-center gap-1 rounded-full px-3 text-xs font-bold text-amber-300">
+        <span>🪙</span><span id="coinTxt" class="tabular-nums">150</span>
+      </button>
+    </div>
+
+    <!-- Top-Center/Right: Brookhaven-style Home + Family/Cat + Clock pills -->
+    <div id="topRight" class="pointer-events-auto absolute right-2.5 top-2.5 z-20 flex flex-col items-end gap-1.5" dir="ltr">
+      <div class="flex items-center gap-1.5">
+        <button id="homeQuickBtn" class="rb-btn rb-glass flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+          <span>🏠</span><span id="homeQuickTxt">بيتي</span>
+        </button>
+        <div class="rb-glass flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-extrabold">
+          <span id="phaseIcon" class="text-sm leading-none">☀️</span>
+          <div class="leading-tight text-center">
+            <div id="clockTxt" class="tabular-nums text-xs font-black">09:00 AM</div>
+            <div id="phaseSub" class="text-[11px] opacity-80 leading-none">طمأنينة</div>
+          </div>
+          <button id="skipTimeBtn" class="rb-btn ml-0.5 rounded-lg bg-black/10 px-1.5 py-1 text-xs font-bold hover:bg-black/20" title="Switch Day/Night">⏭</button>
+        </div>
+      </div>
+
+      <!-- Need Bars slim capsule -->
+      <div class="rb-glass flex items-center gap-2 rounded-xl px-2.5 py-1 text-xs font-bold">
+        <span class="flex items-center gap-1">❤️<span class="relative h-1.5 w-8 sm:w-10 overflow-hidden rounded-full bg-black/20"><span id="hpBar" class="absolute inset-y-0 left-0 bg-rose-500" style="width:100%"></span></span></span>
+        <span class="flex items-center gap-1">🍽️<span class="relative h-1.5 w-8 sm:w-10 overflow-hidden rounded-full bg-black/20"><span id="hungerBar" class="absolute inset-y-0 left-0 bg-amber-500" style="width:92%"></span></span></span>
+        <span class="flex items-center gap-1">💧<span class="relative h-1.5 w-8 sm:w-10 overflow-hidden rounded-full bg-black/20"><span id="thirstBar" class="absolute inset-y-0 left-0 bg-sky-500" style="width:92%"></span></span></span>
+        <span class="flex items-center gap-1">⚡<span class="relative h-1.5 w-8 sm:w-10 overflow-hidden rounded-full bg-black/20"><span id="energyBar" class="absolute inset-y-0 left-0 bg-emerald-500" style="width:100%"></span></span></span>
+      </div>
+    </div>
+
+    <!-- Right-side Brookhaven Vertical Icon Rail (matches screenshot!) -->
+    <div id="rightRail" class="pointer-events-auto absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex flex-col gap-2" dir="ltr">
+      <button id="railMakeup" class="rb-btn rb-glass flex h-11 w-11 items-center justify-center rounded-xl text-xl" title="Makeup">💄</button>
+      <button id="railBag" class="rb-btn rb-glass relative flex h-11 w-11 items-center justify-center rounded-xl text-xl" title="Bag">
+        🎒<span id="bagCount" class="absolute -bottom-1 -right-1 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-[#111]">3</span>
+      </button>
+      <button id="railCat" class="rb-btn rb-glass flex h-11 w-11 items-center justify-center rounded-xl text-xl" title="Gray Cat">🐈</button>
+      <button id="railCar" class="rb-btn rb-glass flex h-11 w-11 items-center justify-center rounded-xl text-xl" title="Car">🚗</button>
+      <button id="railInstall" class="rb-btn rb-glass flex h-11 w-11 items-center justify-center rounded-xl text-xl" title="Install">📲</button>
+    </div>
+
+    <!-- Toast banner -->
+    <div class="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2">
+      <div id="toast" class="rb-dark opacity-0 transition-all duration-300 rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap"></div>
+    </div>
+
+    <!-- Neighbor Dialogue Card -->
+    <div id="dialogBar" class="hidden absolute bottom-28 left-1/2 z-30 w-[90%] max-w-sm -translate-x-1/2">
+      <div class="rb-dark flex items-start gap-2.5 rounded-2xl border border-amber-300/40 p-3">
+        <div id="dialogAvatar" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-xl">👩</div>
+        <div class="min-w-0 flex-1">
+          <div id="dialogName" class="text-xs font-black text-amber-300"></div>
+          <div id="dialogText" class="mt-0.5 text-xs sm:text-sm text-white leading-relaxed"></div>
+        </div>
+        <button id="closeDialog" class="rb-btn rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-white">✕</button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left: Smooth Roblox-style Virtual Thumbstick -->
+    <div id="joyZone" class="pointer-events-auto absolute bottom-5 left-5 z-20 flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/45 bg-black/20 backdrop-blur-sm">
+      <div id="joyKnob" class="h-12 w-12 rounded-full border-2 border-white/80 bg-white/45 shadow-md"></div>
+    </div>
+
+    <!-- Bottom-Center: Context Prompt Chip when near Door/Shop/Furniture/Neighbor -->
+    <div id="promptWrap" class="hidden pointer-events-auto absolute bottom-7 left-1/2 z-20 -translate-x-1/2">
+      <button id="actionBtn" class="rb-btn flex items-center gap-2 rounded-full border-2 border-amber-200 bg-amber-400 px-5 py-2.5 text-sm font-black text-[#111318] shadow-xl">
+        <span id="actionIcon" class="text-lg leading-none">🚪</span>
+        <span id="actionTxt">فوتي البيت</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Right: Roblox Jump Button + Blast Button (matches screenshot!) -->
+    <div id="bottomRight" class="pointer-events-auto absolute bottom-5 right-5 z-20 flex items-end gap-2.5" dir="ltr">
+      <button id="shootBtn" class="rb-btn flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-rose-300/75 bg-rose-600/80 text-white shadow-lg backdrop-blur-sm">
+        <span class="text-lg leading-none">🔫</span>
+        <span id="shootTxt" class="text-[11px] font-bold leading-none mt-0.5">طخ</span>
+      </button>
+      <button id="jumpBtn" class="rb-btn flex h-16 w-16 items-center justify-center rounded-full border-2 border-white/75 bg-black/30 text-2xl font-black text-white shadow-lg backdrop-blur-sm">
+        ▲
+      </button>
+    </div>
+
+    <!-- Camera drag hint (desktop) -->
+    <div id="camHint" class="hidden md:block pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-10 text-xs font-semibold text-white/85 drop-shadow">
+      WASD: حركة • اسحبي الشاشة لتدوير الكاميرا • Space: نط / E: تفاعل • F: طخطخة
+    </div>
+
+    <!-- Start Overlay (compact at bottom so Biso 3D street & avatar shine clearly!) -->
+    <div id="startOverlay" class="absolute inset-0 z-40 flex items-end justify-center bg-black/10 p-3 pb-4">
+      <div class="rb-dark w-full max-w-xs rounded-2xl p-3.5 text-center border border-white/25">
+        <h1 id="titleTxt" class="text-lg font-black text-white tracking-tight">مدينة وحوش وطمأنينة</h1>
+        <p id="subtitleTxt" class="mt-1 text-xs text-white/80 leading-snug">
+          3D ستايل برووكهيفن • فيلا فخمة • بسة سكنية • منسف • وحوش بالليل!
+        </p>
+        <button id="playBtn" class="rb-btn mt-2.5 w-full rounded-xl border-2 border-amber-200 bg-amber-400 py-2 text-sm font-black text-[#111318] shadow-lg hover:bg-amber-300">
+          ابدي اللعب 3D! ▶
+        </button>
+        <div class="mt-2 grid grid-cols-2 gap-1.5">
+          <button id="startLangBtn" class="rb-btn rounded-lg bg-white/10 py-1.5 text-xs font-bold text-white hover:bg-white/20">English / عربي</button>
+          <button id="startInstallBtn" class="rb-btn rounded-lg border border-emerald-400/45 bg-emerald-500/20 py-1.5 text-xs font-bold text-emerald-200">📲 تثبيت</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- List Modal (Bag / Kitchen / Shops) -->
+    <div id="listModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+      <div class="rb-dark modal-scroll w-full max-w-sm rounded-3xl p-5">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="listTitle" class="text-base font-black text-amber-300"></h3>
+          <button id="closeList" class="rb-btn rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white">✕</button>
+        </div>
+        <div id="listSub" class="mt-2 text-xs text-white/65"></div>
+        <div id="listBody" class="mt-3 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- Makeup Vanity Modal -->
+    <div id="makeupModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+      <div class="rb-dark modal-scroll w-full max-w-sm rounded-3xl p-5">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="makeupTitle" class="text-base font-black text-pink-300">💄 طاولة مكياج بيسو</h3>
+          <button id="closeMakeup" class="rb-btn rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white">✕</button>
+        </div>
+        <div class="mt-3 flex justify-center">
+          <canvas id="facePreview" width="140" height="140" class="h-32 w-32 rounded-2xl border-2 border-amber-300/40 bg-[#f8dac0]"></canvas>
+        </div>
+        <div class="mt-3">
+          <div id="lblLip" class="text-xs font-bold text-white/75 mb-1.5">لون الروج</div>
+          <div id="lipGrid" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="mt-3">
+          <div id="lblBlush" class="text-xs font-bold text-white/75 mb-1.5">البلاشر واللمعة</div>
+          <div id="blushGrid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <button id="saveMakeup" class="rb-btn mt-4 w-full rounded-xl bg-amber-400 py-2.5 text-sm font-black text-[#111318]">حفظ المكياج ✨</button>
+      </div>
+    </div>
+
+    <!-- TV Modal -->
+    <div id="tvModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+      <div class="rb-dark w-full max-w-sm rounded-3xl p-5">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="tvTitle" class="text-base font-black text-sky-300">📺 تلفزيون الصالون</h3>
+          <button id="closeTv" class="rb-btn rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white">✕</button>
+        </div>
+        <div id="tvScreen" class="mt-3 flex h-36 flex-col items-center justify-center rounded-2xl border-4 border-[#2b303e] bg-[#0e2038] p-4 text-center">
+          <div id="tvEmoji" class="text-4xl">🏊‍♀️</div>
+          <div id="tvShowName" class="mt-2 text-sm font-black text-white"></div>
+          <div id="tvShowDesc" class="mt-1 text-xs text-white/75"></div>
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button id="tvToggleBtn" class="rb-btn rounded-xl bg-white/10 py-2 text-xs font-bold text-white">⏻ تشغيل / إطفاء</button>
+          <button id="tvNextBtn" class="rb-btn rounded-xl bg-amber-400 py-2 text-xs font-black text-[#111318]">⏭ القناة التالية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Install Modal -->
+    <div id="installModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div class="rb-dark modal-scroll w-full max-w-sm rounded-3xl p-5">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <h3 id="installTitle" class="text-base font-black text-emerald-300">📲 تثبيت التطبيق على الشاشة</h3>
+          <button id="closeInstall" class="rb-btn rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white">✕</button>
+        </div>
+        <p id="installIntro" class="mt-3 text-xs text-white/80 leading-relaxed">عشان تثبّتي اللعبة كأيقونة على شاشة التلفون الرئيسية، لازم تفتحيها بمتصفح التلفون (Safari أو Chrome).</p>
+        <div class="mt-3 space-y-2 text-xs">
+          <div class="rounded-2xl bg-white/10 p-3">
+            <div id="iosTitle" class="font-bold text-white mb-1">🍎 آيفون / iPad (Safari)</div>
+            <div id="iosSteps" class="text-white/80">اضغطي <b>⬆️ مشاركة (Share)</b> ← <b>«إضافة إلى الشاشة الرئيسية»</b> ← <b>إضافة</b>.</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 p-3">
+            <div id="andTitle" class="font-bold text-white mb-1">🤖 أندرويد (Chrome)</div>
+            <div id="andSteps" class="text-white/80">اضغطي القائمة <b>⋮</b> ← <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.</div>
+          </div>
+        </div>
+        <button id="downloadGameBtn" class="rb-btn mt-4 w-full rounded-xl bg-emerald-400 py-2.5 text-sm font-black text-[#111318]">⬇️ حمّلي ملف اللعبة (HTML)</button>
+      </div>
+    </div>
+
+    <!-- Faint / Respawn -->
+    <div id="koModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+      <div class="rb-dark w-full max-w-sm rounded-3xl p-6 text-center">
+        <div class="text-5xl mb-2">🌙</div>
+        <h2 id="koTitle" class="text-2xl font-black text-white">تعبتِ!</h2>
+        <p id="koDesc" class="mt-2 text-sm text-white/80">بستك السكنية رجّعتك بأمان لتختك جوّا الفيلا!</p>
+        <button id="respawnBtn" class="rb-btn mt-5 w-full rounded-2xl bg-amber-400 py-3 text-base font-black text-[#111318]">اصحي بالبيت ☀️</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------- I18N ----------
+      let lang = 'ar';
+      const T = {
+        ar: {
+          title: 'مدينة وحوش وطمأنينة',
+          subtitle: '3D ستايل برووكهيفن • فيلا فخمة • بسة سكنية • منسف • وحوش بالليل!',
+          play: 'ابدي اللعب 3D! ▶',
+          homeTown: 'بيتي',
+          homeExit: 'المدينة',
+          day: 'طمأنينة',
+          night: 'وحوش!',
+          shoot: 'طخ',
+          camHint: 'WASD: حركة • اسحبي الشاشة لتدوير الكاميرا • Space: نط / E: تفاعل • F: طخطخة',
+          enterVilla: 'فوتي الفيلا',
+          exitVilla: 'اطلعي للشارع',
+          sitSofa: 'اقعدي عالكنباية',
+          standUp: 'قومي',
+          watchTv: 'التلفزيون',
+          cook: 'اطبخي بالمطبخ',
+          sleep: 'نامي بتختك',
+          wakeMorning: 'اصحي للصبح ☀️',
+          makeup: 'اتمكيجي',
+          foodShop: 'مطعم المنسف والبرغر',
+          iceShop: 'محل البوظة',
+          market: 'سوق المدينة',
+          talk: 'احكي مع',
+          driveCar: 'اركبي السيارة',
+          exitCar: 'انزلي من السيارة',
+          nightStart: '🚨 الساعة 6 المسا! بلّش الليل والوحوش بالشارع!',
+          dayStart: '☀️ طلع الصبح! رجعت الطمأنينة والعصافير',
+          catPet: 'مياو! بستك السكنية بتحبك 🩶',
+          swimMsg: 'سباحة حرة بالمسبح! 🏊‍♀️',
+          cookDone: 'بالهنا والشفا! صار بشنطتك 😋',
+          sleptMsg: 'نومة هنية! تجدد نشاطك ⚡',
+          makeupSaved: 'مكياجك يجنن! ✨',
+          bought: 'تم الشراء!',
+          noCoins: 'بدك نقود أكتر!',
+          bagTitle: '🎒 شنطة بيسو',
+          bagSub: 'اضغطي عشان تاكلي أو تشربي:',
+          emptyBag: 'الشنطة فاضية — اطبخي بالمطبخ أو اشتري من المطعم!',
+          cookTitle: '👩‍🍳 مطبخ بيسو',
+          cookSub: 'اطبخي أكلاتك المفضلة مجاناً:',
+          marketTitle: '🛍️ سوق المدينة',
+          makeupTitle: '💄 طاولة مكياج بيسو',
+          lblLip: 'لون الروج',
+          lblBlush: 'البلاشر واللمعة',
+          saveMakeup: 'حفظ المكياج ✨',
+          tvTitle: '📺 تلفزيون الصالون',
+          tvToggle: '⏻ تشغيل / إطفاء',
+          tvNext: '⏭ القناة التالية',
+          installTitle: '📲 تثبيت التطبيق على الشاشة',
+          installIntro: 'عشان تثبّتي اللعبة كأيقونة على شاشة التلفون الرئيسية، لازم تفتحيها بمتصفح التلفون (Safari أو Chrome).',
+          iosTitle: '🍎 آيفون / iPad (Safari)',
+          iosSteps: 'اضغطي <b>⬆️ مشاركة (Share)</b> ← <b>«إضافة إلى الشاشة الرئيسية»</b> ← <b>إضافة</b>.',
+          andTitle: '🤖 أندرويد (Chrome)',
+          andSteps: 'اضغطي القائمة <b>⋮</b> ← <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.',
+          downloadBtn: '⬇️ حمّلي ملف اللعبة (HTML)',
+          koTitle: 'تعبتِ!',
+          koDesc: 'بستك السكنية رجّعتك بأمان لتختك جوّا الفيلا!',
+          respawn: 'اصحي بالبيت ☀️',
+          blushOpts: { natural: 'طبيعي', rosy: 'وردي ناعم', glam: 'لمعة سهرة' },
+          items: {
+            mansaf: { name: 'منسف أردني', icon: '🍲', desc: '+45 أكل • +20 صحة' },
+            burger: { name: 'برغر', icon: '🍔', desc: '+30 أكل • +10 صحة' },
+            pizza: { name: 'بيتزا', icon: '🍕', desc: '+32 أكل • +10 نشاط' },
+            icecream: { name: 'بوظة', icon: '🍦', desc: '+20 أكل • +20 شرب' },
+            juice: { name: 'عصير فريش', icon: '🥤', desc: '+38 شرب • +15 نشاط' },
+            water: { name: 'مي باردة', icon: '💧', desc: '+45 شرب • +8 صحة' },
+            catfish: { name: 'سمك للبسة السكنية', icon: '🐟', desc: 'بسة سعيدة +10 نقود' },
+            blaster: { name: 'تطوير البلاستر', icon: '🔫', desc: 'طخطخة أقوى وأسرع!' }
+          },
+          tvShows: [
+            { e: '🏊‍♀️', t: 'بطولة السباحة الحرة', d: 'سباق سريع وممتع في المسبح الأولمبي!' },
+            { e: '🐈', t: 'كرتون القطة السكنية', d: 'مغامرات بسة لطيفة بالمدينة السعيدة.' },
+            { e: '🔥', t: 'مدفأة وموسيقى هادية', d: 'أجواء طمأنينة واسترخاء بالصالون.' },
+            { e: '🚨', t: 'تحذير أخبار الليل', d: 'الوحوش بتطلع الساعة 18:00!' }
+          ],
+          neighbors: [
+            { name: 'سلمى', avatar: '👩', lines: ['فستانك الأسود بيجنن بالشارع اليوم!', 'شفتي مطعم المنسف الجديد؟', 'بستك السكنية كيوت كتير 🩶'] },
+            { name: 'نور', avatar: '👧', lines: ['المسبح جاهز للسباحة الحرة 🏊‍♀️', 'ديري بالك الساعة 6 المسا بتطلع الوحوش!', 'تعالي نشتري بوظة سوا 🍦'] },
+            { name: 'كريم', avatar: '🧑', lines: ['أهلاً ببيسو! سيارتك حلوة كتير.', 'جبتلك أخبار حلوة: الليزر بيطرد الوحوش!', 'العصافير والشمس اليوم روعة.'] }
+          ]
+        },
+        en: {
+          title: 'Town of Calm & Monsters',
+          subtitle: '3D Brookhaven style • Luxury villa • Gray cat • Mansaf • Night monsters!',
+          play: 'Play 3D Now! ▶',
+          homeTown: 'Home',
+          homeExit: 'Town',
+          day: 'Calm',
+          night: 'Monsters!',
+          shoot: 'Blast',
+          camHint: 'WASD: Move • Drag screen: Orbit Camera • Space: Jump / E: Interact • F: Blast',
+          enterVilla: 'Enter Villa',
+          exitVilla: 'Go Outside',
+          sitSofa: 'Sit on Sofa',
+          standUp: 'Stand Up',
+          watchTv: 'Smart TV',
+          cook: 'Cook Food',
+          sleep: 'Sleep in Bed',
+          wakeMorning: 'Wake Morning ☀️',
+          makeup: 'Makeup',
+          foodShop: 'Mansaf & Burger',
+          iceShop: 'Ice Cream Shop',
+          market: 'City Market',
+          talk: 'Talk to',
+          driveCar: 'Drive Car',
+          exitCar: 'Exit Car',
+          nightStart: '🚨 6:00 PM! Monsters are out in town!',
+          dayStart: '☀️ Morning! Calm & birds are back',
+          catPet: 'Meow! Your gray cat loves you 🩶',
+          swimMsg: 'Awesome freestyle swim! 🏊‍♀️',
+          cookDone: 'Cooked! Added to bag 😋',
+          sleptMsg: 'Sweet sleep! Energy restored ⚡',
+          makeupSaved: 'So pretty! Saved ✨',
+          bought: 'Purchased!',
+          noCoins: 'Need more coins!',
+          bagTitle: "🎒 Biso's Bag",
+          bagSub: 'Tap to eat or drink:',
+          emptyBag: 'Bag is empty — cook at home or visit shops!',
+          cookTitle: "👩‍🍳 Biso's Kitchen",
+          cookSub: 'Cook your favorites for free:',
+          marketTitle: '🛍️ City Market',
+          makeupTitle: "💄 Biso's Makeup Vanity",
+          lblLip: 'Lip Gloss',
+          lblBlush: 'Blush & Sparkle',
+          saveMakeup: 'Save Makeup ✨',
+          tvTitle: '📺 Living Room TV',
+          tvToggle: '⏻ Power',
+          tvNext: '⏭ Next Channel',
+          installTitle: '📲 Install to Home Screen',
+          installIntro: 'To pin this game as an icon on your phone home screen, open it directly in Safari or Chrome.',
+          iosTitle: '🍎 iPhone / iPad (Safari)',
+          iosSteps: 'Tap <b>⬆️ Share</b> → <b>"Add to Home Screen"</b> → <b>Add</b>.',
+          andTitle: '🤖 Android (Chrome)',
+          andSteps: 'Tap menu <b>⋮</b> → <b>"Install app"</b> or <b>"Add to Home screen"</b>.',
+          downloadBtn: '⬇️ Download Game File (HTML)',
+          koTitle: 'Exhausted!',
+          koDesc: 'Your gray cat brought you safely back to bed!',
+          respawn: 'Wake Up Home ☀️',
+          blushOpts: { natural: 'Natural', rosy: 'Soft Rose', glam: 'Star Glam' },
+          items: {
+            mansaf: { name: 'Jordanian Mansaf', icon: '🍲', desc: '+45 Food • +20 HP' },
+            burger: { name: 'Burger', icon: '🍔', desc: '+30 Food • +10 HP' },
+            pizza: { name: 'Pizza', icon: '🍕', desc: '+32 Food • +10 Energy' },
+            icecream: { name: 'Ice Cream', icon: '🍦', desc: '+20 Food • +20 Drink' },
+            juice: { name: 'Fresh Juice', icon: '🥤', desc: '+38 Drink • +15 Energy' },
+            water: { name: 'Cold Water', icon: '💧', desc: '+45 Drink • +8 HP' },
+            catfish: { name: 'Fish for Gray Cat', icon: '🐟', desc: 'Happy cat +10 coins' },
+            blaster: { name: 'Blaster Upgrade', icon: '🔫', desc: 'Stronger, faster blasts!' }
+          },
+          tvShows: [
+            { e: '🏊‍♀️', t: 'Freestyle Swim Cup', d: 'Fast, exciting race in the pool!' },
+            { e: '🐈', t: 'Gray Cat Cartoon', d: 'Cute adventures in the sunny town.' },
+            { e: '🔥', t: 'Cozy Fireplace & Music', d: 'Pure calm in your living room.' },
+            { e: '🚨', t: 'Night News Alert', d: 'Monsters spawn at 18:00!' }
+          ],
+          neighbors: [
+            { name: 'Salma', avatar: '👩', lines: ['Your black dress looks amazing!', 'Tried the Mansaf restaurant yet?', 'Your gray cat is so cute! 🩶'] },
+            { name: 'Noor', avatar: '👧', lines: ['Pool is ready for freestyle swim! 🏊‍♀️', 'Be careful at 6 PM when monsters come!', 'Let us grab ice cream! 🍦'] },
+            { name: 'Karim', avatar: '🧑', lines: ['Hey Biso! Love your white car.', 'Your blaster stops night monsters!', 'Such a sunny morning!'] }
+          ]
+        }
+      };
+      const tr = (k) => T[lang][k];
+
+      // ---------- Audio ----------
+      let audioCtx = null, soundOn = true;
+      function ensureAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+      function beep(f, d = 0.09, t = 'sine', v = 0.055, s = 0) {
+        if (!soundOn || !audioCtx) return;
+        const n = audioCtx.currentTime;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, n);
+        if (s) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + s), n + d);
+        g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
+        o.connect(g); g.connect(audioCtx.destination); o.start(n); o.stop(n + d);
+      }
+      const sfx = {
+        click: () => beep(520, 0.05, 'sine', 0.04, 120),
+        jump: () => beep(260, 0.12, 'triangle', 0.05, 220),
+        meow: () => { beep(640, 0.13, 'triangle', 0.045, 200); setTimeout(() => beep(740, 0.15, 'sine', 0.04, -250), 100); },
+        bird: () => beep(1500 + Math.random() * 450, 0.07, 'sine', 0.02, 380),
+        blast: () => beep(820, 0.1, 'square', 0.04, -520),
+        hit: () => beep(170, 0.12, 'sawtooth', 0.05, -70),
+        coin: () => { beep(760, 0.06, 'sine', 0.05); setTimeout(() => beep(1040, 0.1, 'sine', 0.05), 60); },
+        cook: () => { beep(220, 0.08, 'sawtooth', 0.03, 60); setTimeout(() => beep(540, 0.12, 'triangle', 0.05, 160), 120); },
+        eat: () => { beep(380, 0.06, 'sine', 0.05, 110); setTimeout(() => beep(500, 0.07, 'sine', 0.05, 90), 80); },
+        door: () => { beep(240, 0.08, 'triangle', 0.05, 70); setTimeout(() => beep(320, 0.1, 'triangle', 0.05), 60); },
+        splash: () => beep(310, 0.12, 'sine', 0.05, -140),
+        siren: () => { beep(360, 0.25, 'sawtooth', 0.03, 240); setTimeout(() => beep(600, 0.28, 'sawtooth', 0.03, -240), 260); },
+        hurt: () => beep(140, 0.22, 'sawtooth', 0.06, -60)
+      };
+
+      // ---------- WebGL 3D Engine ----------
+      const canvas = document.getElementById('glCanvas');
+      const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+      if (!gl) {
+        document.body.innerHTML = '<div style="color:#fff;padding:24px;text-align:center;font-family:sans-serif">WebGL not supported on this device browser.</div>';
+        return;
+      }
+
+      const VS = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec2 aUV;
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        uniform mat4 uModel;
+        uniform vec2 uUVScale;
+        varying vec3 vNorm;
+        varying vec2 vUV;
+        varying float vDist;
+        void main() {
+          vec4 wp = uModel * vec4(aPos, 1.0);
+          vec4 vp = uView * wp;
+          vDist = length(vp.xyz);
+          vNorm = normalize(mat3(uModel) * aNorm);
+          vUV = aUV * uUVScale;
+          gl_Position = uProj * vp;
+        }
+      `;
+      const FS = `
+        precision mediump float;
+        uniform vec4 uColor;
+        uniform sampler2D uTex;
+        uniform float uUseTex;
+        uniform vec3 uLightDir;
+        uniform vec3 uLightCol;
+        uniform vec3 uAmbient;
+        uniform vec3 uFogCol;
+        uniform float uFogStart;
+        uniform float uFogEnd;
+        uniform float uEmissive;
+        varying vec3 vNorm;
+        varying vec2 vUV;
+        varying float vDist;
+        void main() {
+          vec4 base = uUseTex > 0.5 ? texture2D(uTex, vUV) * uColor : uColor;
+          float ndl = max(dot(normalize(vNorm), normalize(uLightDir)), 0.0);
+          vec3 lit = base.rgb * (uAmbient + uLightCol * ndl + vec3(uEmissive));
+          float fog = clamp((vDist - uFogStart) / max(0.001, (uFogEnd - uFogStart)), 0.0, 1.0);
+          vec3 col = mix(lit, uFogCol, fog);
+          gl_FragColor = vec4(col, base.a);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const loc = {
+        aPos: gl.getAttribLocation(prog, 'aPos'),
+        aNorm: gl.getAttribLocation(prog, 'aNorm'),
+        aUV: gl.getAttribLocation(prog, 'aUV'),
+        uProj: gl.getUniformLocation(prog, 'uProj'),
+        uView: gl.getUniformLocation(prog, 'uView'),
+        uModel: gl.getUniformLocation(prog, 'uModel'),
+        uUVScale: gl.getUniformLocation(prog, 'uUVScale'),
+        uColor: gl.getUniformLocation(prog, 'uColor'),
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uUseTex: gl.getUniformLocation(prog, 'uUseTex'),
+        uLightDir: gl.getUniformLocation(prog, 'uLightDir'),
+        uLightCol: gl.getUniformLocation(prog, 'uLightCol'),
+        uAmbient: gl.getUniformLocation(prog, 'uAmbient'),
+        uFogCol: gl.getUniformLocation(prog, 'uFogCol'),
+        uFogStart: gl.getUniformLocation(prog, 'uFogStart'),
+        uFogEnd: gl.getUniformLocation(prog, 'uFogEnd'),
+        uEmissive: gl.getUniformLocation(prog, 'uEmissive')
+      };
+
+      // Unit Box (1x1x1 centered) geometry
+      const boxVerts = new Float32Array([
+        // +Z front
+        -0.5,-0.5, 0.5,  0,0,1,  0,1,  0.5,-0.5, 0.5,  0,0,1,  1,1,  0.5, 0.5, 0.5,  0,0,1,  1,0,
+        -0.5,-0.5, 0.5,  0,0,1,  0,1,  0.5, 0.5, 0.5,  0,0,1,  1,0, -0.5, 0.5, 0.5,  0,0,1,  0,0,
+        // -Z back
+         0.5,-0.5,-0.5,  0,0,-1, 0,1, -0.5,-0.5,-0.5,  0,0,-1, 1,1, -0.5, 0.5,-0.5,  0,0,-1, 1,0,
+         0.5,-0.5,-0.5,  0,0,-1, 0,1, -0.5, 0.5,-0.5,  0,0,-1, 1,0,  0.5, 0.5,-0.5,  0,0,-1, 0,0,
+        // +Y top
+        -0.5, 0.5, 0.5,  0,1,0,  0,1,  0.5, 0.5, 0.5,  0,1,0,  1,1,  0.5, 0.5,-0.5,  0,1,0,  1,0,
+        -0.5, 0.5, 0.5,  0,1,0,  0,1,  0.5, 0.5,-0.5,  0,1,0,  1,0, -0.5, 0.5,-0.5,  0,1,0,  0,0,
+        // -Y bottom
+        -0.5,-0.5,-0.5,  0,-1,0, 0,1,  0.5,-0.5,-0.5,  0,-1,0, 1,1,  0.5,-0.5, 0.5,  0,-1,0, 1,0,
+        -0.5,-0.5,-0.5,  0,-1,0, 0,1,  0.5,-0.5, 0.5,  0,-1,0, 1,0, -0.5,-0.5, 0.5,  0,-1,0, 0,0,
+        // +X right
+         0.5,-0.5, 0.5,  1,0,0,  0,1,  0.5,-0.5,-0.5,  1,0,0,  1,1,  0.5, 0.5,-0.5,  1,0,0,  1,0,
+         0.5,-0.5, 0.5,  1,0,0,  0,1,  0.5, 0.5,-0.5,  1,0,0,  1,0,  0.5, 0.5, 0.5,  1,0,0,  0,0,
+        // -X left
+        -0.5,-0.5,-0.5, -1,0,0,  0,1, -0.5,-0.5, 0.5, -1,0,0,  1,1, -0.5, 0.5, 0.5, -1,0,0,  1,0,
+        -0.5,-0.5,-0.5, -1,0,0,  0,1, -0.5, 0.5, 0.5, -1,0,0,  1,0, -0.5, 0.5,-0.5, -1,0,0,  0,0
+      ]);
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, boxVerts, gl.STATIC_DRAW);
+      const stride = 8 * 4;
+      gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, stride, 12);
+      gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, stride, 24);
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      // ---------- Matrix Helpers (column-major Float32Array) ----------
+      const mProj = new Float32Array(16);
+      const mView = new Float32Array(16);
+      const mTmp = new Float32Array(16);
+
+      function setPerspective(out, fov, aspect, near, far) {
+        const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+        out.fill(0);
+        out[0] = f / aspect; out[5] = f;
+        out[10] = (far + near) * nf; out[11] = -1;
+        out[14] = 2 * far * near * nf;
+      }
+      function setLookAt(out, ex, ey, ez, cx, cy, cz) {
+        let zx = ex - cx, zy = ey - cy, zz = ez - cz;
+        let rl = 1 / (Math.hypot(zx, zy, zz) || 1); zx *= rl; zy *= rl; zz *= rl;
+        // up = (0,1,0)
+        let xx = zz, xy = 0, xz = -zx;
+        rl = 1 / (Math.hypot(xx, xy, xz) || 1); xx *= rl; xy *= rl; xz *= rl;
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+        out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+        out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+        out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+        out[12] = -(xx * ex + xy * ey + xz * ez);
+        out[13] = -(yx * ex + yy * ey + yz * ez);
+        out[14] = -(zx * ex + zy * ey + zz * ez);
+        out[15] = 1;
+      }
+      function setModel(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+        const cx = Math.cos(rx), sinx = Math.sin(rx);
+        const cy = Math.cos(ry), siny = Math.sin(ry);
+        const cz = Math.cos(rz), sinz = Math.sin(rz);
+        // R = Ry * Rx * Rz
+        const r00 = cy * cz + siny * sinx * sinz;
+        const r01 = -cy * sinz + siny * sinx * cz;
+        const r02 = siny * cx;
+        const r10 = cx * sinz;
+        const r11 = cx * cz;
+        const r12 = -sinx;
+        const r20 = -siny * cz + cy * sinx * sinz;
+        const r21 = siny * sinz + cy * sinx * cz;
+        const r22 = cy * cx;
+        out[0] = r00 * sx; out[1] = r10 * sx; out[2] = r20 * sx; out[3] = 0;
+        out[4] = r01 * sy; out[5] = r11 * sy; out[6] = r21 * sy; out[7] = 0;
+        out[8] = r02 * sz; out[9] = r12 * sz; out[10] = r22 * sz; out[11] = 0;
+        out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
+      }
+
+      function hexRGBA(hex, a = 1) {
+        const n = parseInt(hex.slice(1), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, a];
+      }
+
+      function drawBox(x, y, z, sx, sy, sz, colorHex, opts = {}) {
+        const ry = opts.ry || 0, rx = opts.rx || 0, rz = opts.rz || 0;
+        setModel(mTmp, x, y, z, rx, ry, rz, sx, sy, sz);
+        gl.uniformMatrix4fv(loc.uModel, false, mTmp);
+        const col = hexRGBA(colorHex, opts.alpha === undefined ? 1 : opts.alpha);
+        gl.uniform4f(loc.uColor, col[0], col[1], col[2], col[3]);
+        gl.uniform1f(loc.uEmissive, opts.emissive || 0);
+        if (opts.tex) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, opts.tex);
+          gl.uniform1i(loc.uTex, 0);
+          gl.uniform1f(loc.uUseTex, 1);
+          gl.uniform2f(loc.uUVScale, opts.uvx || 1, opts.uvy || 1);
+        } else {
+          gl.uniform1f(loc.uUseTex, 0);
+          gl.uniform2f(loc.uUVScale, 1, 1);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+      }
+
+      // ---------- Procedural Crisp Textures ----------
+      function makeTex(w, h, fn, repeat = true) {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        fn(c.getContext('2d'), w, h);
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        return t;
+      }
+
+      // Brookhaven-style asphalt boulevard with white dashes & double yellow lines!
+      const texRoad = makeTex(256, 256, (c, w, h) => {
+        c.fillStyle = '#474b52'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 600; i++) {
+          c.fillStyle = i % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.06)';
+          c.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+        }
+        // Double yellow center lines
+        c.fillStyle = '#facc15';
+        c.fillRect(w * 0.48 - 4, 0, 5, h);
+        c.fillRect(w * 0.48 + 5, 0, 5, h);
+        // White dashed lane dividers
+        c.fillStyle = '#f8fafc';
+        c.fillRect(w * 0.22, 24, 6, 64); c.fillRect(w * 0.22, 152, 6, 64);
+        c.fillRect(w * 0.76, 24, 6, 64); c.fillRect(w * 0.76, 152, 6, 64);
+        // Crisp curb edge strips
+        c.fillStyle = '#ef4444'; c.fillRect(0, 0, 8, h * 0.5);
+        c.fillStyle = '#f8fafc'; c.fillRect(0, h * 0.5, 8, h * 0.5);
+        c.fillStyle = '#e5e7eb'; c.fillRect(w - 6, 0, 6, h);
+      });
+
+      const texSidewalk = makeTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#d1d5db'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(75,85,99,0.22)'; c.lineWidth = 3;
+        c.strokeRect(2, 2, w / 2 - 4, h / 2 - 4);
+        c.strokeRect(w / 2 + 2, 2, w / 2 - 4, h / 2 - 4);
+        c.strokeRect(2, h / 2 + 2, w / 2 - 4, h / 2 - 4);
+        c.strokeRect(w / 2 + 2, h / 2 + 2, w / 2 - 4, h / 2 - 4);
+      });
+
+      const texGrass = makeTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#4e9a50'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 200; i++) {
+          c.fillStyle = i % 2 ? '#5cb15e' : '#408242';
+          c.fillRect(Math.random() * w, Math.random() * h, 5, 5);
+        }
+      });
+
+      const texGlass = makeTex(128, 128, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.45, '#0c4a6e'); g.addColorStop(0.6, '#7dd3fc'); g.addColorStop(1, '#1e293b');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#111827'; c.lineWidth = 8;
+        c.strokeRect(0, 0, w, h);
+        c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
+      }, false);
+
+      const texMarble = makeTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#f5f0e8'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(180,165,140,0.32)'; c.lineWidth = 2;
+        c.strokeRect(1, 1, w - 2, h - 2);
+        c.beginPath(); c.moveTo(0, 40); c.lineTo(w, 85); c.stroke();
+      });
+
+      const texPool = makeTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#0ea5e9'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(224,242,254,0.38)'; c.lineWidth = 3;
+        for (let i = 0; i < w; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); }
+        for (let j = 0; j < h; j += 32) { c.beginPath(); c.moveTo(0, j); c.lineTo(w, j); c.stroke(); }
+      });
+
+      const signCache = {};
+      function getSignTex(text, bg, fg) {
+        const k = text + bg + fg;
+        if (!signCache[k]) {
+          signCache[k] = makeTex(512, 128, (c, w, h) => {
+            c.fillStyle = bg; c.fillRect(0, 0, w, h);
+            c.strokeStyle = fg; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16);
+            c.fillStyle = fg; c.font = 'bold 54px sans-serif';
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(text, w / 2, h / 2 + 2);
+          }, false);
+        }
+        return signCache[k];
+      }
+
+      // Dynamic Biso Face Texture (updates live from Makeup Vanity!)
+      const makeup = { lip: '#e11d48', blush: 'rosy' };
+      const faceCanvas = document.createElement('canvas'); faceCanvas.width = 128; faceCanvas.height = 128;
+      const texFace = gl.createTexture();
+      function updateFaceTexture() {
+        const c = faceCanvas.getContext('2d');
+        c.fillStyle = '#f8dac0'; c.fillRect(0, 0, 128, 128);
+        // Cute blush
+        if (makeup.blush !== 'natural') {
+          c.fillStyle = makeup.blush === 'glam' ? 'rgba(244,114,182,0.62)' : 'rgba(251,113,133,0.42)';
+          c.beginPath(); c.ellipse(26, 78, 18, 9, 0, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(102, 78, 18, 9, 0, 0, Math.PI * 2); c.fill();
+        }
+        // Glam sparkle
+        if (makeup.blush === 'glam') {
+          c.fillStyle = '#fef08a';
+          c.fillRect(14, 48, 8, 8); c.fillRect(106, 48, 8, 8);
+        }
+        // Brows & pretty eyes with lashes
+        c.strokeStyle = '#111318'; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(22, 42); c.quadraticCurveTo(38, 34, 52, 42); c.stroke();
+        c.beginPath(); c.moveTo(76, 42); c.quadraticCurveTo(90, 34, 106, 42); c.stroke();
+        c.fillStyle = '#111318';
+        c.beginPath(); c.roundRect(24, 50, 26, 28, 8); c.fill();
+        c.beginPath(); c.roundRect(78, 50, 26, 28, 8); c.fill();
+        c.fillStyle = '#ffffff';
+        c.fillRect(30, 56, 8, 8); c.fillRect(84, 56, 8, 8);
+        // Lip gloss smile
+        c.strokeStyle = makeup.lip; c.lineWidth = 7; c.lineCap = 'round';
+        c.beginPath(); c.arc(64, 88, 18, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+
+        gl.bindTexture(gl.TEXTURE_2D, texFace);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, faceCanvas);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        const pv = document.getElementById('facePreview');
+        if (pv) pv.getContext('2d').drawImage(faceCanvas, 0, 0, 140, 140);
+      }
+      updateFaceTexture();
+
+      // ---------- Resize ----------
+      let W = 800, H = 600, dpr = 1;
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(300, r.width); H = Math.max(300, r.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ---------- World & Gameplay State ----------
+      let started = false;
+      let scene = 'town'; // 'town' | 'house'
+      let time = 0;
+      let gameMinutes = 9 * 60; // 1 real sec = 1 game min -> 24 real min = 24 hours!
+      let prevNight = false;
+      let coins = 150, blasterLvl = 1;
+      const stats = { hp: 100, hunger: 92, thirst: 92, energy: 100 };
+      const bag = { mansaf: 1, burger: 1, juice: 1, pizza: 0, icecream: 0, water: 0 };
+      const tvState = { on: true, ch: 0 };
+
+      const player = { x: 0, y: 0, z: 12, vy: 0, yaw: 0, walk: 0, pose: 'walk', swim: false, driving: false, shootCd: 0, invuln: 0 };
+      const cat = { x: -1.8, y: 0, z: 12.6, walk: 0, yaw: 0, happy: 0 };
+      const car = { x: 3.6, z: 3.5, yaw: Math.PI };
+      let camYaw = 0, camPitch = 0.22;
+
+      const VILLA_POS = { x: -16, z: -18 };   // Door faces +X toward street
+      const FOOD_POS = { x: 16, z: -12 };     // Mansaf & Burger Restaurant
+      const ICE_POS = { x: 16, z: 6 };        // Ice Cream Shop
+      const MARKET_POS = { x: -16, z: 12 };   // City Market
+      const POOL_BOX = { x: -16, z: -4, w: 9, d: 7 };
+
+      const neighbors = [
+        { idx: 0, x: -7.5, z: -2, homeZ: -2, dir: 1, col: '#ec4899', bob: 0, line: 0 },
+        { idx: 1, x: 7.8, z: -6, homeZ: -6, dir: -1, col: '#0ea5e9', bob: 2, line: 0 },
+        { idx: 2, x: 7.5, z: 12, homeZ: 12, dir: 1, col: '#10b981', bob: 4, line: 0 }
+      ];
+      let monsters = [], bullets = [], birds = [];
+      for (let i = 0; i < 8; i++) {
+        birds.push({ x: (Math.random() - 0.5) * 60, y: 12 + Math.random() * 8, z: (Math.random() - 0.5) * 70, vx: (i % 2 ? 1 : -1) * (4 + Math.random() * 3), flap: i * 1.5 });
+      }
+
+      const isNight = () => (gameMinutes >= 18 * 60 || gameMinutes < 6 * 60);
+      function nightFactor() {
+        const m = gameMinutes;
+        if (m >= 18 * 60 && m < 19 * 60) return (m - 18 * 60) / 60;
+        if (m >= 19 * 60 || m < 5 * 60) return 1;
+        if (m >= 5 * 60 && m < 6 * 60) return 1 - (m - 5 * 60) / 60;
+        return 0;
+      }
+
+      // Persistence
+      try {
+        const s = JSON.parse(localStorage.getItem('biso_3d_v1') || 'null');
+        if (s) {
+          if (s.makeup) { Object.assign(makeup, s.makeup); updateFaceTexture(); }
+          if (typeof s.coins === 'number') coins = s.coins;
+          if (s.lang) lang = s.lang;
+          if (s.blasterLvl) blasterLvl = s.blasterLvl;
+        }
+      } catch {}
+      function persist() {
+        try { localStorage.setItem('biso_3d_v1', JSON.stringify({ makeup, coins, lang, blasterLvl })); } catch {}
+      }
+
+      // ---------- UI Helpers ----------
+      let toastTimer = 0;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg; el.style.opacity = '1';
+        toastTimer = 2.6;
+      }
+      function anyModal() {
+        return ['listModal','makeupModal','tvModal','installModal','koModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+      }
+
+      // ---------- Input (Joystick + Keyboard + Touch Orbit Camera) ----------
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+        if (started && !anyModal()) {
+          if (k === ' ') jump();
+          if (k === 'e') triggerAction();
+          if (k === 'f') shoot();
+        }
+      });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      const joy = { x: 0, y: 0, active: false, id: null };
+      const joyZone = document.getElementById('joyZone');
+      const joyKnob = document.getElementById('joyKnob');
+      function updateJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        const max = 36, d = Math.hypot(dx, dy);
+        if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+        joy.x = dx / max; joy.y = dy / max;
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+      joyZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); ensureAudio();
+        joy.active = true; joy.id = e.pointerId; joyZone.setPointerCapture(e.pointerId);
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener('pointermove', (e) => {
+        if (joy.active && e.pointerId === joy.id) { e.preventDefault(); updateJoy(e.clientX, e.clientY); }
+      });
+      const endJoy = () => { joy.active = false; joy.id = null; joy.x = 0; joy.y = 0; joyKnob.style.transform = 'translate(0px,0px)'; };
+      joyZone.addEventListener('pointerup', endJoy);
+      joyZone.addEventListener('pointercancel', endJoy);
+
+      // Drag anywhere on canvas to orbit 3D camera!
+      let orbit = { active: false, x: 0, y: 0 };
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        orbit.active = true; orbit.x = e.clientX; orbit.y = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!orbit.active) return;
+        camYaw -= (e.clientX - orbit.x) * 0.007;
+        camPitch = Math.max(0.06, Math.min(0.68, camPitch + (e.clientY - orbit.y) * 0.005));
+        orbit.x = e.clientX; orbit.y = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { orbit.active = false; });
+
+      function jump() {
+        if (!started || player.driving) return;
+        ensureAudio();
+        if (player.pose !== 'walk') { player.pose = 'walk'; return; }
+        if (player.y <= 0.05 || player.swim) { player.vy = 8.4; sfx.jump(); }
+      }
+
+      // ---------- Context Interactables ----------
+      const d2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+      function getInteract() {
+        if (scene === 'town') {
+          if (player.driving) return { id: 'exitCar', icon: '🚶', txt: tr('exitCar') };
+          if (d2(player.x, player.z, car.x, car.z) < 3.6) return { id: 'car', icon: '🚗', txt: tr('driveCar') };
+          if (d2(player.x, player.z, VILLA_POS.x + 6.5, VILLA_POS.z) < 4.5) return { id: 'enter', icon: '🚪', txt: tr('enterVilla') };
+          if (d2(player.x, player.z, FOOD_POS.x - 5.5, FOOD_POS.z) < 4.5) return { id: 'food', icon: '🍲', txt: tr('foodShop') };
+          if (d2(player.x, player.z, ICE_POS.x - 5.5, ICE_POS.z) < 4.5) return { id: 'ice', icon: '🍦', txt: tr('iceShop') };
+          if (d2(player.x, player.z, MARKET_POS.x + 5.5, MARKET_POS.z) < 4.5) return { id: 'market', icon: '🛍️', txt: tr('market') };
+          for (const n of neighbors) {
+            if (d2(player.x, player.z, n.x, n.z) < 3.5) {
+              return { id: 'talk', icon: '💬', txt: `${tr('talk')} ${T[lang].neighbors[n.idx].name}`, obj: n };
+            }
+          }
+        } else {
+          if (d2(player.x, player.z, 0, 7.2) < 3.2) return { id: 'exit', icon: '🚪', txt: tr('exitVilla') };
+          if (d2(player.x, player.z, -5, 2) < 3.2) return { id: 'sofa', icon: '🛋️', txt: player.pose === 'sit' ? tr('standUp') : tr('sitSofa') };
+          if (d2(player.x, player.z, -5, -4) < 3.4) return { id: 'tv', icon: '📺', txt: tr('watchTv') };
+          if (d2(player.x, player.z, 5.5, -4) < 3.4) return { id: 'cook', icon: '👩‍🍳', txt: tr('cook') };
+          if (d2(player.x, player.z, -5.5, -6.5) < 3.4) return { id: 'bed', icon: '🛏️', txt: player.pose === 'sleep' ? tr('wakeMorning') : tr('sleep') };
+          if (d2(player.x, player.z, 0, -6.5) < 3.0) return { id: 'makeup', icon: '💄', txt: tr('makeup') };
+        }
+        return null;
+      }
+
+      function goHouse() {
+        sfx.door(); scene = 'house'; player.driving = false; player.swim = false; player.pose = 'walk';
+        player.x = 0; player.y = 0; player.z = 5.4; cat.x = -1.6; cat.z = 5.8;
+        camYaw = 0; camPitch = 0.28;
+      }
+      function goTown() {
+        sfx.door(); scene = 'town'; player.pose = 'walk';
+        player.x = VILLA_POS.x + 8.5; player.y = 0; player.z = VILLA_POS.z;
+        cat.x = player.x; cat.z = player.z + 2; camYaw = -Math.PI / 2; camPitch = 0.22;
+      }
+
+      function triggerAction() {
+        ensureAudio();
+        const act = getInteract();
+        if (!act) return;
+        if (act.id === 'enter') goHouse();
+        else if (act.id === 'exit') goTown();
+        else if (act.id === 'car') { player.driving = true; sfx.click(); player.x = car.x; player.z = car.z; }
+        else if (act.id === 'exitCar') { player.driving = false; player.x = car.x - 2.3; sfx.click(); }
+        else if (act.id === 'sofa') {
+          sfx.click();
+          if (player.pose === 'sit') player.pose = 'walk';
+          else { player.pose = 'sit'; player.x = -5; player.z = 2; player.yaw = Math.PI; stats.energy = Math.min(100, stats.energy + 12); }
+        } else if (act.id === 'tv') { renderTv(); document.getElementById('tvModal').classList.remove('hidden'); }
+        else if (act.id === 'cook') openCookModal();
+        else if (act.id === 'bed') {
+          if (player.pose === 'sleep') { player.pose = 'walk'; gameMinutes = 6 * 60 + 10; stats.energy = 100; stats.hp = 100; sfx.bird(); showToast(tr('sleptMsg')); }
+          else { player.pose = 'sleep'; player.x = -5.5; player.z = -6.5; sfx.click(); showToast(tr('sleptMsg')); }
+        } else if (act.id === 'makeup') openMakeup();
+        else if (act.id === 'food') openShop('food');
+        else if (act.id === 'ice') openShop('ice');
+        else if (act.id === 'market') openShop('market');
+        else if (act.id === 'talk') {
+          const n = act.obj, nd = T[lang].neighbors[n.idx];
+          sfx.click();
+          document.getElementById('dialogAvatar').textContent = nd.avatar;
+          document.getElementById('dialogName').textContent = nd.name;
+          document.getElementById('dialogText').textContent = nd.lines[n.line % nd.lines.length];
+          n.line++;
+          document.getElementById('dialogBar').classList.remove('hidden');
+        }
+      }
+
+      function shoot() {
+        if (!started || player.shootCd > 0) return;
+        ensureAudio();
+        if (player.pose !== 'walk') player.pose = 'walk';
+        player.shootCd = Math.max(0.16, 0.34 - (blasterLvl - 1) * 0.05);
+        let dirX = Math.sin(player.yaw), dirZ = Math.cos(player.yaw);
+        if (scene === 'town' && monsters.length) {
+          let best = null, bd = 24;
+          for (const m of monsters) {
+            const d = d2(player.x, player.z, m.x, m.z);
+            if (d < bd) { bd = d; best = m; }
+          }
+          if (best) {
+            dirX = (best.x - player.x) / (bd || 1);
+            dirZ = (best.z - player.z) / (bd || 1);
+            player.yaw = Math.atan2(dirX, dirZ);
+          }
+        }
+        bullets.push({ x: player.x + dirX * 0.8, y: player.y + 1.5, z: player.z + dirZ * 0.8, vx: dirX * 32, vz: dirZ * 32, life: 1.1, dmg: blasterLvl });
+        sfx.blast();
+      }
+
+      // ---------- Modals ----------
+      function openList(title, sub, html, bind) {
+        document.getElementById('listTitle').textContent = title;
+        document.getElementById('listSub').textContent = sub;
+        const body = document.getElementById('listBody'); body.innerHTML = html;
+        if (bind) bind(body);
+        document.getElementById('listModal').classList.remove('hidden');
+      }
+      function eat(k) {
+        sfx.eat();
+        if (k === 'mansaf') { stats.hunger = Math.min(100, stats.hunger + 45); stats.hp = Math.min(100, stats.hp + 20); }
+        if (k === 'burger') { stats.hunger = Math.min(100, stats.hunger + 30); stats.hp = Math.min(100, stats.hp + 10); }
+        if (k === 'pizza') { stats.hunger = Math.min(100, stats.hunger + 32); stats.energy = Math.min(100, stats.energy + 10); }
+        if (k === 'icecream') { stats.hunger = Math.min(100, stats.hunger + 20); stats.thirst = Math.min(100, stats.thirst + 20); }
+        if (k === 'juice') { stats.thirst = Math.min(100, stats.thirst + 38); stats.energy = Math.min(100, stats.energy + 15); }
+        if (k === 'water') { stats.thirst = Math.min(100, stats.thirst + 45); stats.hp = Math.min(100, stats.hp + 8); }
+        showToast(`${T[lang].items[k].icon} +`);
+      }
+      function openBag() {
+        sfx.click();
+        const ks = Object.keys(bag).filter(k => bag[k] > 0);
+        if (!ks.length) { openList(tr('bagTitle'), tr('emptyBag'), ''); return; }
+        openList(tr('bagTitle'), tr('bagSub'), ks.map(k => {
+          const it = T[lang].items[k];
+          return `<div class="flex items-center justify-between gap-2 rounded-2xl bg-white/10 p-3">
+            <div class="flex items-center gap-2"><span class="text-2xl">${it.icon}</span><div><div class="text-xs font-bold text-white">${it.name} ×${bag[k]}</div><div class="text-[11px] text-white/60">${it.desc}</div></div></div>
+            <button data-e="${k}" class="rb-btn rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-[#111]">${lang === 'ar' ? 'تناول' : 'Use'}</button>
+          </div>`;
+        }).join(''), (b) => b.querySelectorAll('[data-e]').forEach(btn => btn.onclick = () => {
+          const k = btn.dataset.e; bag[k]--; eat(k); openBag();
+        }));
+      }
+      function openCookModal() {
+        sfx.click();
+        openList(tr('cookTitle'), tr('cookSub'), ['mansaf','burger','pizza','icecream','juice','water'].map(k => {
+          const it = T[lang].items[k];
+          return `<div class="flex items-center justify-between gap-2 rounded-2xl bg-white/10 p-3">
+            <div class="flex items-center gap-2"><span class="text-2xl">${it.icon}</span><div><div class="text-xs font-bold text-white">${it.name}</div><div class="text-[11px] text-white/60">${it.desc}</div></div></div>
+            <button data-c="${k}" class="rb-btn rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#111]">${lang === 'ar' ? 'اطبخي' : 'Cook'}</button>
+          </div>`;
+        }).join(''), (b) => b.querySelectorAll('[data-c]').forEach(btn => btn.onclick = () => {
+          bag[btn.dataset.c] = (bag[btn.dataset.c] || 0) + 1; sfx.cook();
+          showToast(tr('cookDone')); document.getElementById('listModal').classList.add('hidden');
+        }));
+      }
+      const SHOPS = {
+        food: [['mansaf',20],['burger',14],['pizza',16],['juice',10],['water',6]],
+        ice: [['icecream',10],['juice',10]],
+        market: [['catfish',12],['blaster',40]]
+      };
+      function openShop(w) {
+        sfx.click();
+        const title = w === 'food' ? tr('foodShop') : w === 'ice' ? tr('iceShop') : tr('market');
+        openList(title, `🪙 ${coins}`, SHOPS[w].map(([k, p]) => {
+          const it = T[lang].items[k];
+          return `<div class="flex items-center justify-between gap-2 rounded-2xl bg-white/10 p-3">
+            <div class="flex items-center gap-2"><span class="text-2xl">${it.icon}</span><div><div class="text-xs font-bold text-white">${it.name}</div><div class="text-[11px] text-white/60">${it.desc}</div></div></div>
+            <button data-b="${k}" data-p="${p}" class="rb-btn rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-[#111]">🪙 ${p}</button>
+          </div>`;
+        }).join(''), (b) => b.querySelectorAll('[data-b]').forEach(btn => btn.onclick = () => {
+          const k = btn.dataset.b, p = Number(btn.dataset.p);
+          if (coins < p) { showToast(tr('noCoins')); return; }
+          coins -= p; sfx.coin();
+          if (k === 'catfish') { coins += 10; cat.happy = 2; sfx.meow(); showToast(tr('catPet')); }
+          else if (k === 'blaster') { blasterLvl = Math.min(4, blasterLvl + 1); showToast(`🔫 Lv.${blasterLvl}`); }
+          else { bag[k] = (bag[k] || 0) + 1; showToast(`${tr('bought')} ${T[lang].items[k].icon}`); }
+          persist(); openShop(w);
+        }));
+      }
+
+      const LIPS = ['#e11d48','#f43f5e','#fb7185','#9f1239','#c026d3','#b45309'];
+      function openMakeup() {
+        sfx.click();
+        const lg = document.getElementById('lipGrid'); lg.innerHTML = '';
+        LIPS.forEach(c => {
+          const b = document.createElement('button');
+          b.className = `rb-btn h-9 w-9 rounded-xl border-2 ${makeup.lip === c ? 'border-amber-300 scale-105' : 'border-white/20'}`;
+          b.style.background = c;
+          b.onclick = () => { makeup.lip = c; updateFaceTexture(); openMakeup(); };
+          lg.appendChild(b);
+        });
+        const bg = document.getElementById('blushGrid'); bg.innerHTML = '';
+        ['natural','rosy','glam'].forEach(m => {
+          const b = document.createElement('button');
+          b.className = `rb-btn rounded-xl border py-2 text-xs font-bold ${makeup.blush === m ? 'border-amber-300 bg-amber-400/20 text-amber-200' : 'border-white/15 bg-white/5 text-white/80'}`;
+          b.textContent = T[lang].blushOpts[m];
+          b.onclick = () => { makeup.blush = m; updateFaceTexture(); openMakeup(); };
+          bg.appendChild(b);
+        });
+        updateFaceTexture();
+        document.getElementById('makeupModal').classList.remove('hidden');
+      }
+
+      function renderTv() {
+        const sc = document.getElementById('tvScreen');
+        const sh = T[lang].tvShows[tvState.ch];
+        if (!tvState.on) { sc.style.background = '#05070c'; document.getElementById('tvEmoji').textContent = '⬛'; document.getElementById('tvShowName').textContent = 'OFF'; document.getElementById('tvShowDesc').textContent = ''; }
+        else { sc.style.background = tvState.ch === 3 ? '#3b1116' : tvState.ch === 2 ? '#362111' : '#0e2d4f'; document.getElementById('tvEmoji').textContent = sh.e; document.getElementById('tvShowName').textContent = sh.t; document.getElementById('tvShowDesc').textContent = sh.d; }
+      }
+
+      // PWA Install
+      let deferredPrompt = null;
+      try {
+        const icon = document.getElementById('appIconLink').href;
+        const mf = { name: 'مدينة وحوش وطمأنينة 3D', short_name: 'وحوش وطمأنينة', start_url: location.href.startsWith('http') ? location.href : './', display: 'standalone', background_color: '#0b0d12', theme_color: '#0b0d12', icons: [{ src: icon, sizes: '180x180', type: 'image/svg+xml' }] };
+        const ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = 'manifest.json'; document.head.appendChild(ml);
+      } catch {}
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+      function openInstall() {
+        ensureAudio(); sfx.click();
+        if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
+        document.getElementById('installModal').classList.remove('hidden');
+      }
+
+      // Bind buttons
+      document.getElementById('playBtn').onclick = () => { ensureAudio(); started = true; document.getElementById('startOverlay').classList.add('hidden'); sfx.bird(); };
+      document.getElementById('soundBtn').onclick = () => { soundOn = !soundOn; document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇'; };
+      document.getElementById('bagBtnTop').onclick = openBag;
+      document.getElementById('railBag').onclick = openBag;
+      document.getElementById('railMakeup').onclick = openMakeup;
+      document.getElementById('railCat').onclick = () => { ensureAudio(); sfx.meow(); cat.happy = 2; showToast(tr('catPet')); };
+      document.getElementById('railCar').onclick = () => {
+        ensureAudio(); if (scene === 'house') goTown();
+        player.driving = !player.driving;
+        if (player.driving) { player.x = car.x; player.z = car.z; }
+        sfx.click();
+      };
+      document.getElementById('railInstall').onclick = openInstall;
+      document.getElementById('startInstallBtn').onclick = openInstall;
+      document.getElementById('homeQuickBtn').onclick = () => { ensureAudio(); if (scene === 'town') goHouse(); else goTown(); };
+      document.getElementById('skipTimeBtn').onclick = () => { ensureAudio(); sfx.click(); gameMinutes = isNight() ? 6 * 60 + 15 : 18 * 60 + 5; };
+      document.getElementById('jumpBtn').onpointerdown = (e) => { e.preventDefault(); jump(); };
+      document.getElementById('shootBtn').onpointerdown = (e) => { e.preventDefault(); shoot(); };
+      document.getElementById('actionBtn').onclick = triggerAction;
+      document.getElementById('closeList').onclick = () => document.getElementById('listModal').classList.add('hidden');
+      document.getElementById('closeMakeup').onclick = () => document.getElementById('makeupModal').classList.add('hidden');
+      document.getElementById('saveMakeup').onclick = () => { persist(); sfx.coin(); showToast(tr('makeupSaved')); document.getElementById('makeupModal').classList.add('hidden'); };
+      document.getElementById('closeTv').onclick = () => document.getElementById('tvModal').classList.add('hidden');
+      document.getElementById('tvToggleBtn').onclick = () => { tvState.on = !tvState.on; sfx.click(); renderTv(); };
+      document.getElementById('tvNextBtn').onclick = () => { tvState.on = true; tvState.ch = (tvState.ch + 1) % 4; sfx.click(); renderTv(); };
+      document.getElementById('closeInstall').onclick = () => document.getElementById('installModal').classList.add('hidden');
+      document.getElementById('closeDialog').onclick = () => document.getElementById('dialogBar').classList.add('hidden');
+      document.getElementById('downloadGameBtn').onclick = () => {
+        const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biso_town_3d.html';
+        document.body.appendChild(a); a.click(); a.remove();
+      };
+      document.getElementById('respawnBtn').onclick = () => {
+        document.getElementById('koModal').classList.add('hidden');
+        goHouse(); stats.hp = 100; stats.energy = 100; gameMinutes = 6 * 60 + 20; monsters = []; sfx.bird();
+      };
+
+      function applyLang() {
+        document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('titleTxt').textContent = tr('title');
+        document.getElementById('subtitleTxt').textContent = tr('subtitle');
+        document.getElementById('playBtn').textContent = tr('play');
+        document.getElementById('langBtn').textContent = lang === 'ar' ? 'EN' : 'AR';
+        document.getElementById('shootTxt').textContent = tr('shoot');
+        document.getElementById('camHint').textContent = tr('camHint');
+        document.getElementById('makeupTitle').textContent = tr('makeupTitle');
+        document.getElementById('lblLip').textContent = tr('lblLip');
+        document.getElementById('lblBlush').textContent = tr('lblBlush');
+        document.getElementById('saveMakeup').textContent = tr('saveMakeup');
+        document.getElementById('tvTitle').textContent = tr('tvTitle');
+        document.getElementById('tvToggleBtn').textContent = tr('tvToggle');
+        document.getElementById('tvNextBtn').textContent = tr('tvNext');
+        document.getElementById('installTitle').textContent = tr('installTitle');
+        document.getElementById('installIntro').textContent = tr('installIntro');
+        document.getElementById('iosTitle').textContent = tr('iosTitle');
+        document.getElementById('iosSteps').innerHTML = tr('iosSteps');
+        document.getElementById('andTitle').textContent = tr('andTitle');
+        document.getElementById('andSteps').innerHTML = tr('andSteps');
+        document.getElementById('downloadGameBtn').textContent = tr('downloadBtn');
+        document.getElementById('koTitle').textContent = tr('koTitle');
+        document.getElementById('koDesc').textContent = tr('koDesc');
+        document.getElementById('respawnBtn').textContent = tr('respawn');
+      }
+      document.getElementById('langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; applyLang(); persist(); };
+      document.getElementById('startLangBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; applyLang(); persist(); };
+      applyLang();
+
+      // ---------- Simulation Update ----------
+      function update(dt) {
+        time += dt;
+        if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) document.getElementById('toast').style.opacity = '0'; }
+
+        for (const b of birds) {
+          b.flap += dt * 10; b.x += b.vx * dt;
+          if (b.x > 36) b.x = -36; if (b.x < -36) b.x = 36;
+        }
+        if (cat.happy > 0) cat.happy -= dt;
+
+        // Clock & HUD sync
+        const hh24 = Math.floor(gameMinutes / 60) % 24;
+        const mm = Math.floor(gameMinutes) % 60;
+        const ampm = hh24 >= 12 ? 'PM' : 'AM';
+        const hh12 = hh24 % 12 || 12;
+        document.getElementById('clockTxt').textContent = `${hh12}:${String(mm).padStart(2, '0')} ${ampm}`;
+        const n = isNight();
+        document.getElementById('phaseIcon').textContent = n ? '🌙' : '☀️';
+        document.getElementById('phaseSub').textContent = n ? tr('night') : tr('day');
+        document.getElementById('homeQuickTxt').textContent = scene === 'town' ? tr('homeTown') : tr('homeExit');
+        document.getElementById('coinTxt').textContent = coins;
+        document.getElementById('bagCount').textContent = Object.values(bag).reduce((a, b) => a + b, 0);
+        document.getElementById('hpBar').style.width = `${Math.round(stats.hp)}%`;
+        document.getElementById('hungerBar').style.width = `${Math.round(stats.hunger)}%`;
+        document.getElementById('thirstBar').style.width = `${Math.round(stats.thirst)}%`;
+        document.getElementById('energyBar').style.width = `${Math.round(stats.energy)}%`;
+        document.body.id = n ? 'nightModeBody' : '';
+
+        if (!started || anyModal()) {
+          if (!started) camYaw = Math.sin(time * 0.25) * 0.28;
+          return;
+        }
+
+        // 24-minute cycle (1 real sec = 1 game min)
+        gameMinutes = (gameMinutes + dt) % 1440;
+        if (n !== prevNight) {
+          prevNight = n;
+          if (n) { showToast(tr('nightStart')); sfx.siren(); }
+          else { monsters = []; showToast(tr('dayStart')); sfx.bird(); }
+        }
+
+        // Needs
+        if (player.pose === 'sleep') { stats.energy = Math.min(100, stats.energy + dt * 16); stats.hp = Math.min(100, stats.hp + dt * 6); }
+        else if (player.pose === 'sit') { stats.energy = Math.min(100, stats.energy + dt * 5); }
+        else { stats.hunger = Math.max(0, stats.hunger - dt * 0.22); stats.thirst = Math.max(0, stats.thirst - dt * 0.28); stats.energy = Math.max(0, stats.energy - dt * 0.12); }
+
+        // Movement relative to camera yaw
+        let ix = joy.x, iy = joy.y;
+        if (keys['w'] || keys['arrowup']) iy -= 1;
+        if (keys['s'] || keys['arrowdown']) iy += 1;
+        if (keys['a'] || keys['arrowleft']) ix -= 1;
+        if (keys['d'] || keys['arrowright']) ix += 1;
+        const mag = Math.hypot(ix, iy);
+        if (mag > 0.08) {
+          if (player.pose !== 'walk') player.pose = 'walk';
+          ix /= Math.max(1, mag); iy /= Math.max(1, mag);
+          const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
+          const rightX = Math.cos(camYaw), rightZ = -Math.sin(camYaw);
+          const mx = fwdX * (-iy) + rightX * ix;
+          const mz = fwdZ * (-iy) + rightZ * ix;
+          const spd = player.driving ? 16 : (player.swim ? 8.2 : 9.2);
+          player.x += mx * spd * dt;
+          player.z += mz * spd * dt;
+          player.yaw = Math.atan2(mx, mz);
+          player.walk += dt * spd * 1.15;
+          if (player.driving) { car.x = player.x; car.z = player.z; car.yaw = player.yaw; }
+        } else {
+          player.walk *= 0.85;
+        }
+
+        // Jump physics
+        if (player.y > 0 || player.vy > 0) {
+          player.y += player.vy * dt; player.vy -= 22 * dt;
+          if (player.y < 0) { player.y = 0; player.vy = 0; }
+        }
+
+        // Scene bounds & swimming pool check
+        if (scene === 'town') {
+          player.x = Math.max(-28, Math.min(28, player.x));
+          player.z = Math.max(-34, Math.min(34, player.z));
+          const inPool = !player.driving && player.x > POOL_BOX.x - POOL_BOX.w / 2 && player.x < POOL_BOX.x + POOL_BOX.w / 2 && player.z > POOL_BOX.z - POOL_BOX.d / 2 && player.z < POOL_BOX.z + POOL_BOX.d / 2;
+          if (inPool && !player.swim) { sfx.splash(); showToast(tr('swimMsg')); }
+          player.swim = inPool;
+        } else {
+          player.swim = false;
+          player.x = Math.max(-8.2, Math.min(8.2, player.x));
+          player.z = Math.max(-7.8, Math.min(7.8, player.z));
+        }
+
+        if (player.shootCd > 0) player.shootCd -= dt;
+        if (player.invuln > 0) player.invuln -= dt;
+
+        // Gray cat smoothly follows Biso!
+        const cx = player.pose === 'sleep' ? -3.4 : player.x - Math.sin(player.yaw) * 2.1;
+        const cz = player.pose === 'sleep' ? -6.2 : player.z - Math.cos(player.yaw) * 2.1;
+        const cd = d2(cat.x, cat.z, cx, cz);
+        if (cd > 0.4) {
+          cat.x += ((cx - cat.x) / cd) * Math.min(cd, 8.5 * dt);
+          cat.z += ((cz - cat.z) / cd) * Math.min(cd, 8.5 * dt);
+          cat.yaw = Math.atan2(cx - cat.x, cz - cat.z);
+          cat.walk += dt * 11;
+        } else cat.walk *= 0.85;
+
+        // Neighbors stroll sidewalks
+        for (const nb of neighbors) {
+          nb.bob += dt * 3; nb.z += nb.dir * 1.4 * dt;
+          if (Math.abs(nb.z - nb.homeZ) > 5.5) nb.dir *= -1;
+        }
+
+        // Night Monsters
+        if (n && scene === 'town') {
+          if (monsters.length < 5 && Math.random() < dt * 0.45) {
+            monsters.push({ x: (Math.random() < 0.5 ? -24 : 24), z: (Math.random() - 0.5) * 38, hp: 3, anim: Math.random() * 6, hit: 0 });
+          }
+        }
+        for (let i = monsters.length - 1; i >= 0; i--) {
+          const m = monsters[i]; m.anim += dt * 6; if (m.hit > 0) m.hit -= dt;
+          if (scene === 'town') {
+            const dx = player.x - m.x, dz = player.z - m.z, d = Math.hypot(dx, dz) || 1;
+            m.x += (dx / d) * 3.8 * dt; m.z += (dz / d) * 3.8 * dt;
+            if (d < 1.8 && player.invuln <= 0) {
+              stats.hp = Math.max(0, stats.hp - 10); player.invuln = 1.2; sfx.hurt();
+              if (stats.hp <= 0) document.getElementById('koModal').classList.remove('hidden');
+            }
+          }
+        }
+
+        // Blaster bolts
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i]; b.life -= dt; b.x += b.vx * dt; b.z += b.vz * dt;
+          let hit = false;
+          for (let j = monsters.length - 1; j >= 0; j--) {
+            const m = monsters[j];
+            if (d2(b.x, b.z, m.x, m.z) < 1.6) {
+              m.hp -= b.dmg; m.hit = 0.2; sfx.hit(); hit = true;
+              if (m.hp <= 0) { monsters.splice(j, 1); coins += 12; sfx.coin(); persist(); }
+              break;
+            }
+          }
+          if (hit || b.life <= 0) bullets.splice(i, 1);
+        }
+
+        // Context prompt chip
+        const act = getInteract();
+        const pw = document.getElementById('promptWrap');
+        if (act) {
+          pw.classList.remove('hidden');
+          document.getElementById('actionIcon').textContent = act.icon;
+          document.getElementById('actionTxt').textContent = act.txt;
+        } else pw.classList.add('hidden');
+      }
+
+      // ---------- 3D Character & Entity Drawing ----------
+      function drawBiso3D(x, y, z, yaw, walk, swim, pose) {
+        const bob = pose === 'walk' && !swim ? Math.abs(Math.sin(walk)) * 0.08 : 0;
+        const swing = pose === 'walk' ? Math.sin(walk) * 0.65 : 0;
+        const py = y + bob + (swim ? -0.55 : 0) + (pose === 'sit' ? -0.25 : 0);
+
+        if (pose === 'sleep') {
+          drawBox(x, 1.05, z, 0.72, 0.68, 0.68, '#f8dac0', { tex: texFace });
+          drawBox(x, 1.08, z - 0.12, 0.84, 0.72, 0.68, '#111318');
+          return;
+        }
+        const sy = Math.sin(yaw), cy = Math.cos(yaw);
+        const rx = (lx, lz) => x + lx * cy + lz * sy;
+        const rz = (lx, lz) => z - lx * sy + lz * cy;
+
+        // Cute white sneakers & legs (like photo-1.png!)
+        if (!swim && pose !== 'sit') {
+          const l1 = swing * 0.3, l2 = -swing * 0.3;
+          drawBox(rx(-0.22, l1), py + 0.55, rz(-0.22, l1), 0.34, 0.9, 0.36, '#f6d5b8', { ry: yaw });
+          drawBox(rx( 0.22, l2), py + 0.55, rz( 0.22, l2), 0.34, 0.9, 0.36, '#f6d5b8', { ry: yaw });
+          drawBox(rx(-0.22, l1), py + 0.14, rz(-0.22, l1), 0.38, 0.26, 0.5, '#f8fafc', { ry: yaw });
+          drawBox(rx( 0.22, l2), py + 0.14, rz( 0.22, l2), 0.38, 0.26, 0.5, '#f8fafc', { ry: yaw });
+        }
+
+        // Sleek Black Dress (ruffled skirt + black top + gold belt!)
+        drawBox(x, py + 1.08, z, 0.96, 0.44, 0.68, '#111318', { ry: yaw });
+        drawBox(x, py + 0.92, z, 1.18, 0.3, 0.86, '#14171f', { ry: yaw });
+        drawBox(x, py + 1.32, z, 0.74, 0.1, 0.52, '#f59e0b', { ry: yaw });
+        drawBox(x, py + 1.62, z, 0.72, 0.56, 0.48, '#111318', { ry: yaw });
+
+        // Arms (animated freestyle swimming stroke in pool!)
+        const aL = swim ? Math.sin(time * 9) * 1.4 : swing * 0.7;
+        const aR = swim ? -Math.sin(time * 9) * 1.4 : -swing * 0.7;
+        drawBox(rx(-0.54, 0), py + 1.56, rz(-0.54, 0), 0.24, 0.78, 0.24, '#f6d5b8', { ry: yaw, rx: aL });
+        drawBox(rx( 0.54, 0), py + 1.56, rz( 0.54, 0), 0.24, 0.78, 0.24, '#f6d5b8', { ry: yaw, rx: aR });
+
+        // Head with dynamic live makeup face texture!
+        drawBox(x, py + 2.24, z, 0.66, 0.62, 0.64, '#f8dac0', { ry: yaw, tex: texFace });
+        // Long flowing black hair (top + sides + sweeping back volume!)
+        drawBox(x, py + 2.58, z, 0.78, 0.2, 0.76, '#0f1116', { ry: yaw });
+        drawBox(rx(0, -0.32), py + 1.88, rz(0, -0.32), 0.88, 1.42, 0.28, '#0f1116', { ry: yaw });
+        drawBox(rx(-0.36, 0.02), py + 2.02, rz(-0.36, 0.02), 0.18, 0.96, 0.56, '#0f1116', { ry: yaw });
+        drawBox(rx( 0.36, 0.02), py + 2.02, rz( 0.36, 0.02), 0.18, 0.96, 0.56, '#0f1116', { ry: yaw });
+        // Blaster held at night
+        if (isNight() && scene === 'town') {
+          drawBox(rx(0.62, 0.45), py + 1.46, rz(0.62, 0.45), 0.18, 0.2, 0.68, '#111318', { ry: yaw });
+          drawBox(rx(0.62, 0.76), py + 1.46, rz(0.62, 0.76), 0.2, 0.22, 0.16, '#f59e0b', { ry: yaw, emissive: 0.4 });
+        }
+      }
+
+      // 3D Silver-Gray Cat Companion ("بسة سكنية")
+      function drawCat3D(x, z, yaw, walk) {
+        const bob = Math.abs(Math.sin(walk)) * 0.05;
+        const sy = Math.sin(yaw), cy = Math.cos(yaw);
+        const rx = (lx, lz) => x + lx * cy + lz * sy;
+        const rz = (lx, lz) => z - lx * sy + lz * cy;
+        drawBox(x, 0.36 + bob, z, 0.52, 0.42, 0.88, '#9ca3af', { ry: yaw });
+        drawBox(rx(0, 0.45), 0.66 + bob, rz(0, 0.45), 0.48, 0.42, 0.44, '#9ca3af', { ry: yaw });
+        // Ears
+        drawBox(rx(-0.16, 0.45), 0.94 + bob, rz(-0.16, 0.45), 0.14, 0.2, 0.14, '#6b7280', { ry: yaw });
+        drawBox(rx( 0.16, 0.45), 0.94 + bob, rz( 0.16, 0.45), 0.14, 0.2, 0.14, '#6b7280', { ry: yaw });
+        // Green eyes
+        drawBox(rx(-0.12, 0.68), 0.68 + bob, rz(-0.12, 0.68), 0.09, 0.09, 0.04, '#10b981', { ry: yaw, emissive: 0.35 });
+        drawBox(rx( 0.12, 0.68), 0.68 + bob, rz( 0.12, 0.68), 0.09, 0.09, 0.04, '#10b981', { ry: yaw, emissive: 0.35 });
+        // Wagging tail
+        drawBox(rx(0, -0.58), 0.62 + bob, rz(0, -0.58), 0.12, 0.58, 0.12, '#6b7280', { ry: yaw, rx: -0.5, rz: Math.sin(time * 7) * 0.35 });
+        if (cat.happy > 0) drawBox(x, 1.35 + Math.sin(time * 6) * 0.1, z, 0.24, 0.24, 0.24, '#f472b6', { emissive: 0.5 });
+      }
+
+      // Cute White Brookhaven-style SUV Car!
+      function drawCar3D(x, z, yaw) {
+        const sy = Math.sin(yaw), cy = Math.cos(yaw);
+        const rx = (lx, lz) => x + lx * cy + lz * sy;
+        const rz = (lx, lz) => z - lx * sy + lz * cy;
+        drawBox(x, 0.72, z, 2.2, 0.85, 4.1, '#f8fafc', { ry: yaw });
+        drawBox(rx(0, -0.2), 1.48, rz(0, -0.2), 1.95, 0.75, 2.4, '#e5e7eb', { ry: yaw });
+        drawBox(rx(0, -0.2), 1.48, rz(0, -0.2), 2.0, 0.52, 2.05, '#0f172a', { ry: yaw, tex: texGlass });
+        // Headlights
+        drawBox(rx(-0.7, 2.06), 0.75, rz(-0.7, 2.06), 0.42, 0.2, 0.1, '#fef08a', { ry: yaw, emissive: 0.6 });
+        drawBox(rx( 0.7, 2.06), 0.75, rz( 0.7, 2.06), 0.42, 0.2, 0.1, '#fef08a', { ry: yaw, emissive: 0.6 });
+        // Wheels
+        [[-1.12,1.25],[1.12,1.25],[-1.12,-1.25],[1.12,-1.25]].forEach(([wx, wz]) => {
+          drawBox(rx(wx, wz), 0.38, rz(wx, wz), 0.28, 0.72, 0.72, '#111318', { ry: yaw });
+        });
+      }
+
+      // Modern Glass Building helper
+      function drawBuilding(x, z, w, h, d, wallCol, trimCol, signText, signBg, signFg, faceSignDir, emWin) {
+        drawBox(x, h / 2, z, w, h, d, wallCol);
+        drawBox(x, h + 0.35, z, w + 0.6, 0.7, d + 0.6, trimCol);
+        // Glass windows wrap
+        const wx = faceSignDir > 0 ? x + w / 2 + 0.08 : x - w / 2 - 0.08;
+        drawBox(wx, h * 0.48, z, 0.15, h * 0.48, d * 0.72, '#ffffff', { tex: texGlass, emissive: emWin });
+        // Door frame
+        drawBox(wx + faceSignDir * 0.08, 1.5, z, 0.2, 3.0, 2.0, '#111318');
+        // Sign banner
+        if (signText) {
+          drawBox(wx + faceSignDir * 0.2, h + 1.5, z, 0.25, 1.8, 7.2, '#ffffff', { tex: getSignTex(signText, signBg, signFg), emissive: 0.2 });
+        }
+      }
+
+      function drawTree3D(x, z, s = 1) {
+        drawBox(x, 1.8 * s, z, 0.7 * s, 3.6 * s, 0.7 * s, '#78350f');
+        drawBox(x, 4.3 * s, z, 3.2 * s, 2.6 * s, 3.2 * s, '#15803d');
+        drawBox(x, 6.0 * s, z, 2.2 * s, 1.8 * s, 2.2 * s, '#22c55e');
+      }
+
+      function drawStreetLamp(x, z, glow) {
+        drawBox(x, 2.9, z, 0.22, 5.8, 0.22, '#1f2937');
+        drawBox(x, 5.9, z, 0.9, 0.45, 0.9, glow > 0.2 ? '#fef08a' : '#e5e7eb', { emissive: glow * 0.95 });
+      }
+
+      // ---------- Main Render ----------
+      function render() {
+        const nf = nightFactor();
+        // Sky color lerp (bright sunny Brookhaven sky -> moody midnight spooky night!)
+        const skyR = 0.36 * (1 - nf) + 0.03 * nf;
+        const skyG = 0.71 * (1 - nf) + 0.04 * nf;
+        const skyB = 0.96 * (1 - nf) + 0.11 * nf;
+        gl.clearColor(skyR, skyG, skyB, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        setPerspective(mProj, 0.92, W / H, 0.3, 160);
+        const camDist = scene === 'town' ? (player.driving ? 11.5 : 8.2) : 7.0;
+        const ex = player.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+        const ey = player.y + 2.5 + Math.sin(camPitch) * camDist;
+        const ez = player.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+        setLookAt(mView, ex, ey, ez, player.x, player.y + 1.8, player.z);
+
+        gl.uniformMatrix4fv(loc.uProj, false, mProj);
+        gl.uniformMatrix4fv(loc.uView, false, mView);
+        gl.uniform3f(loc.uLightDir, 0.55, 0.85, 0.42);
+        gl.uniform3f(loc.uLightCol, 0.9 * (1 - nf) + 0.22 * nf, 0.88 * (1 - nf) + 0.25 * nf, 0.82 * (1 - nf) + 0.45 * nf);
+        gl.uniform3f(loc.uAmbient, 0.52 * (1 - nf) + 0.18 * nf, 0.54 * (1 - nf) + 0.19 * nf, 0.58 * (1 - nf) + 0.28 * nf);
+        gl.uniform3f(loc.uFogCol, skyR, skyG, skyB);
+        gl.uniform1f(loc.uFogStart, scene === 'town' ? (nf > 0.5 ? 14 : 36) : 22);
+        gl.uniform1f(loc.uFogEnd, scene === 'town' ? (nf > 0.5 ? 48 : 115) : 45);
+
+        if (scene === 'town') {
+          // Lush green town ground
+          drawBox(0, -0.5, 0, 120, 1, 120, '#ffffff', { tex: texGrass, uvx: 14, uvy: 14 });
+          // Wide Brookhaven Asphalt Boulevard!
+          drawBox(0, -0.02, 0, 11.2, 0.1, 86, '#ffffff', { tex: texRoad, uvx: 1, uvy: 9 });
+          // Sidewalks on both sides
+          drawBox(-8.2, 0.12, 0, 5.2, 0.28, 86, '#ffffff', { tex: texSidewalk, uvx: 2, uvy: 20 });
+          drawBox( 8.2, 0.12, 0, 5.2, 0.28, 86, '#ffffff', { tex: texSidewalk, uvx: 2, uvy: 20 });
+
+          // Fluffy sky clouds (daytime)
+          if (nf < 0.7) {
+            [[-18,18,-28],[12,21,-40],[24,16,-14],[-8,20,26]].forEach(([cx,cy,cz]) => {
+              drawBox(cx + Math.sin(time * 0.15) * 3, cy, cz, 9, 2.2, 5.5, '#ffffff', { emissive: 0.35 });
+            });
+          }
+
+          // Moon at night
+          if (nf > 0.3) {
+            drawBox(18, 26, -42, 4.5, 4.5, 1.2, '#fef08a', { emissive: 0.9 });
+          }
+
+          const winGlow = nf > 0.3 ? 0.55 : 0.08;
+          // Biso's Grand Luxury Villa
+          drawBuilding(VILLA_POS.x, VILLA_POS.z, 11, 8.2, 13, '#e7e5e4', '#18181b', 'BISO VILLA', '#111318', '#f59e0b', 1, winGlow);
+          // 3D Freestyle Swimming Pool next to Villa
+          drawBox(POOL_BOX.x, 0.08, POOL_BOX.z, POOL_BOX.w + 1.2, 0.22, POOL_BOX.d + 1.2, '#e2e8f0');
+          drawBox(POOL_BOX.x, 0.16, POOL_BOX.z, POOL_BOX.w, 0.16, POOL_BOX.d, '#ffffff', { tex: texPool, uvx: 3, uvy: 3, emissive: 0.15 });
+
+          // Mansaf, Burger, Pizza Restaurant
+          drawBuilding(FOOD_POS.x, FOOD_POS.z, 10.5, 7.2, 12, '#fef3c7', '#9a3412', 'MANSAF • BURGER', '#9a3412', '#fde68a', -1, winGlow);
+          // Ice Cream Shop
+          drawBuilding(ICE_POS.x, ICE_POS.z, 10.5, 6.2, 10, '#fce7f3', '#0284c7', 'ICE CREAM', '#0284c7', '#ffffff', -1, winGlow);
+          // City Market (Sleek Police/Modern black-and-gold inspired by photo-1.png!)
+          drawBuilding(MARKET_POS.x, MARKET_POS.z, 10.5, 7.6, 12, '#e5e7eb', '#111318', 'CITY MARKET', '#111318', '#f59e0b', 1, winGlow);
+
+          // Red/white iconic town arch stretching over the road (fun nod to photo-1.png!)
+          drawBox(-6.5, 5.2, -32, 1.3, 10.4, 1.3, '#ef4444');
+          drawBox( 6.5, 5.2, -32, 1.3, 10.4, 1.3, '#ef4444');
+          drawBox(0, 10.2, -32, 14.3, 1.4, 1.4, '#ffffff');
+          drawBox(0, 10.2, -31.9, 4.2, 1.45, 1.45, '#f59e0b');
+
+          // Streetlamps & Trees
+          [[-6.2,-20],[6.2,-20],[-6.2,0],[6.2,0],[-6.2,18],[6.2,18]].forEach(([lx,lz]) => drawStreetLamp(lx, lz, nf));
+          [[-24,-28],[-24,18],[24,-26],[24,20],[-10,28],[10,28],[-14,-30],[14,-30]].forEach(([tx,tz], i) => drawTree3D(tx, tz, 0.9 + (i % 3) * 0.14));
+
+          // Birds soaring
+          if (nf < 0.7) {
+            for (const b of birds) {
+              drawBox(b.x, b.y, b.z, 0.35, 0.25, 0.5, '#fde047', { emissive: 0.25 });
+              drawBox(b.x - 0.5, b.y + Math.sin(b.flap) * 0.28, b.z, 0.65, 0.12, 0.28, '#fef9c3');
+              drawBox(b.x + 0.5, b.y + Math.sin(b.flap) * 0.28, b.z, 0.65, 0.12, 0.28, '#fef9c3');
+            }
+          }
+
+          // Neighbors
+          for (const nb of neighbors) {
+            const b = Math.sin(nb.bob) * 0.05;
+            drawBox(nb.x, 0.7 + b, nb.z, 0.68, 1.2, 0.45, '#1e293b');
+            drawBox(nb.x, 1.48 + b, nb.z, 0.74, 0.65, 0.48, nb.col);
+            drawBox(nb.x, 2.15 + b, nb.z, 0.58, 0.56, 0.56, '#f6d5b8');
+          }
+
+          // Car
+          drawCar3D(car.x, car.z, car.yaw);
+
+          // Spooky Night Monsters with glowing yellow eyes!
+          for (const m of monsters) {
+            const hop = Math.abs(Math.sin(m.anim)) * 0.35;
+            drawBox(m.x, 1.3 + hop, m.z, 1.1, 2.1, 0.9, m.hit > 0 ? '#fca5a5' : '#09090b');
+            drawBox(m.x - 0.42, 2.55 + hop, m.z, 0.22, 0.6, 0.22, '#ef4444', { emissive: 0.45 });
+            drawBox(m.x + 0.42, 2.55 + hop, m.z, 0.22, 0.6, 0.22, '#ef4444', { emissive: 0.45 });
+            drawBox(m.x - 0.26, 1.85 + hop, m.z + 0.47, 0.22, 0.18, 0.08, '#facc15', { emissive: 1.0 });
+            drawBox(m.x + 0.26, 1.85 + hop, m.z + 0.47, 0.22, 0.18, 0.08, '#facc15', { emissive: 1.0 });
+          }
+          // Neon Blaster Bolts
+          for (const b of bullets) drawBox(b.x, b.y, b.z, 0.28, 0.28, 0.28, '#38bdf8', { emissive: 1.0 });
+        } else {
+          // ---------- 3D Luxury House Interior ----------
+          drawBox(0, -0.5, 0, 20, 1, 18, '#ffffff', { tex: texMarble, uvx: 6, uvy: 6 });
+          // Cream/charcoal luxury walls
+          drawBox(0, 3.2, -9, 20, 6.4, 0.6, '#27272a');
+          drawBox(-10, 3.2, 0, 0.6, 6.4, 18, '#e7e5e4');
+          drawBox( 10, 3.2, 0, 0.6, 6.4, 18, '#e7e5e4');
+          // Live windows showing day/night outside!
+          [-5, 0, 5].forEach(wx => drawBox(wx, 3.5, -8.65, 3.4, 2.2, 0.12, '#ffffff', { tex: texGlass, emissive: nf > 0.3 ? 0.1 : 0.4 }));
+          // Exit door
+          drawBox(0, 1.5, 8.6, 2.4, 3.0, 0.3, '#f59e0b');
+          // Luxury Bed (Bedroom)
+          drawBox(-5.5, 0.55, -6.5, 3.6, 0.9, 4.2, '#18181b');
+          drawBox(-5.5, 1.45, -8.4, 3.8, 1.8, 0.35, '#f59e0b');
+          drawBox(-6.3, 1.15, -7.6, 1.2, 0.38, 0.8, '#f8fafc');
+          drawBox(-4.7, 1.15, -7.6, 1.2, 0.38, 0.8, '#f8fafc');
+          // Makeup Vanity Mirror
+          drawBox(0, 0.8, -7.2, 2.4, 1.2, 1.1, '#f8fafc');
+          drawBox(0, 2.1, -7.6, 1.8, 1.6, 0.15, '#bae6fd', { emissive: 0.4 });
+          drawBox(-0.6, 1.55, -7.1, 0.2, 0.35, 0.2, '#e11d48');
+          // Salon Sofa (Black & Gold) & Smart TV
+          drawBox(-5, 0.65, 2, 4.2, 0.9, 1.8, '#18181b');
+          drawBox(-5, 1.25, 2.75, 4.2, 1.2, 0.4, '#27272a');
+          drawBox(-5.9, 0.95, 2.2, 0.8, 0.5, 0.4, '#f59e0b');
+          drawBox(-4.1, 0.95, 2.2, 0.8, 0.5, 0.4, '#f59e0b');
+          drawBox(-5, 0.65, -4, 3.8, 1.1, 1.0, '#18181b');
+          drawBox(-5, 2.2, -4.1, 3.4, 1.9, 0.2, tvState.on ? (tvState.ch === 3 ? '#7f1d1d' : '#0284c7') : '#05070c', { emissive: tvState.on ? 0.6 : 0 });
+          // Kitchen Counter & Stove
+          drawBox(5.5, 0.75, -4.2, 5.2, 1.4, 1.8, '#e5e7eb');
+          drawBox(5.5, 1.48, -4.2, 1.8, 0.12, 1.2, '#111318');
+          drawBox(5.0, 1.56, -4.2, 0.45, 0.08, 0.45, '#f97316', { emissive: 0.5 });
+          drawBox(6.0, 1.56, -4.2, 0.45, 0.08, 0.45, '#f97316', { emissive: 0.5 });
+        }
+
+        // Biso & her Gray Cat Companion
+        if (!player.driving && (player.invuln <= 0 || Math.floor(time * 12) % 2 === 0)) {
+          drawBiso3D(player.x, player.y, player.z, player.yaw, player.walk, player.swim, player.pose);
+        }
+        drawCat3D(cat.x, cat.z, cat.yaw, cat.walk);
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        update(dt); render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+<a href="index.html" dir="ltr" style="position:fixed;top:54px;left:10px;z-index:60;display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:rgba(12,14,20,0.78);border:1px solid rgba(255,255,255,0.22);color:#fef08a;font:700 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">↩ ألعابي</a>
+</body>
+</html>

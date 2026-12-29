@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ألعاب بيسو | Biso's Games</title>
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ألعاب بيسو" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --card: #14171f;
+      --card-2: #1c202b;
+      --gold: #f59e0b;
+      --gold-soft: #fde68a;
+      --text: #f8fafc;
+      --muted: rgba(248, 250, 252, 0.72);
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at 20% 0%, #1d2230 0%, #090b10 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .logo {
+      width: 66px; height: 66px;
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .lang-btn {
+      margin-inline-start: auto;
+      background: var(--card);
+      color: var(--gold-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cards { display: grid; gap: 12px; }
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(145deg, var(--card), #0f1219);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 15px;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+    .card:active { transform: scale(0.98); border-color: rgba(245, 158, 11, 0.65); }
+    .card-featured { border-color: rgba(245, 158, 11, 0.45); }
+    .icon-box {
+      width: 58px; height: 58px;
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      background: #1c212c;
+      border: 1px solid rgba(255,255,255,0.1);
+      flex-shrink: 0;
+    }
+    .card-body { min-width: 0; flex: 1; }
+    .card-title { font-size: 16px; font-weight: 900; margin: 0; }
+    .card-desc { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; line-height: 1.45; }
+    .play-pill {
+      background: #f59e0b;
+      color: #0b0d12;
+      font-weight: 900;
+      font-size: 12.5px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .install-box {
+      margin-top: 18px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 22px;
+      padding: 15px;
+    }
+    .install-box h2 { margin: 0 0 8px; font-size: 15px; color: #6ee7b7; }
+    .step {
+      font-size: 13px;
+      color: rgba(248,250,252,0.88);
+      line-height: 1.6;
+      margin: 6px 0;
+    }
+    .install-btn {
+      margin-top: 10px;
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 900;
+      background: #34d399;
+      color: #062118;
+      cursor: pointer;
+    }
+    .install-btn[hidden] { display: none; }
+    .foot {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(248,250,252,0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <img src="icon-180.png" alt="Biso's Games" class="logo" />
+      <div>
+        <h1 id="tTitle">ألعاب بيسو 🖤</h1>
+        <p id="tSub" class="sub">اختاري اللعبة وانطلقي فوراً!</p>
+      </div>
+      <button id="langBtn" class="lang-btn">EN</button>
+    </header>
+
+    <main class="cards">
+      <a href="cars.html" class="card card-featured">
+        <div class="icon-box">🏎️</div>
+        <div class="card-body">
+          <h2 id="c1Title" class="card-title">سباق بيسو الليلي</h2>
+          <p id="c1Desc" class="card-desc">سيارتك السودا والذهبية BISO، نيترو، عملات، ليل وغروب ونهار!</p>
+        </div>
+        <span id="c1Play" class="play-pill">العب ▶</span>
+      </a>
+
+      <a href="town3d.html" class="card">
+        <div class="icon-box">🏡</div>
+        <div class="card-body">
+          <h2 id="c2Title" class="card-title">مدينة وحوش وطمأنينة 3D</h2>
+          <p id="c2Desc" class="card-desc">ستايل برووكهيفن 3D: فيلا فخمة، بسة سكنية، منسف وبوظة، مسبح، ووحوش بالليل!</p>
+        </div>
+        <span id="c2Play" class="play-pill">العب ▶</span>
+      </a>
+
+      <a href="nights.html" class="card">
+        <div class="icon-box">🔥</div>
+        <div class="card-body">
+          <h2 id="c3Title" class="card-title">غابة بيسو — 99 ليلة</h2>
+          <p id="c3Desc" class="card-desc">ستايل روبلوكس: نار المخيم، حطب، سباحة، كلمات لغة الإشارة، وغزلان الظل!</p>
+        </div>
+        <span id="c3Play" class="play-pill">العب ▶</span>
+      </a>
+    </main>
+
+    <section class="install-box">
+      <h2 id="insTitle">📲 ثبّتي ألعاب بيسو على شاشة التلفون</h2>
+      <p id="insIos" class="step">🍎 <b>آيفون (Safari):</b> اضغطي زر المشاركة <b>⬆️</b> تحت ← اختاري <b>«إضافة إلى الشاشة الرئيسية»</b> ← <b>إضافة</b>.</p>
+      <p id="insAnd" class="step">🤖 <b>أندرويد (Chrome):</b> اضغطي القائمة <b>⋮</b> فوق ← اختاري <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.</p>
+      <button id="pwaBtn" class="install-btn" hidden>📲 تثبيت التطبيق بضغطة وحدة</button>
+    </section>
+
+    <footer id="tFoot" class="foot">صُنعت بحب لبيسو 🖤✨</footer>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    const pwaBtn = document.getElementById('pwaBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      pwaBtn.hidden = false;
+    });
+    pwaBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice.catch(() => {});
+      deferredPrompt = null;
+      pwaBtn.hidden = true;
+    });
+
+    const T = {
+      ar: {
+        tTitle: 'ألعاب بيسو 🖤', tSub: 'اختاري اللعبة وانطلقي فوراً!', lang: 'EN',
+        c1Title: 'سباق بيسو الليلي', c1Desc: 'سيارتك السودا والذهبية BISO، نيترو، عملات، ليل وغروب ونهار!', c1Play: 'العب ▶',
+        c2Title: 'مدينة وحوش وطمأنينة 3D', c2Desc: 'ستايل برووكهيفن 3D: فيلا فخمة، بسة سكنية، منسف وبوظة، مسبح، ووحوش بالليل!', c2Play: 'العب ▶',
+        c3Title: 'غابة بيسو — 99 ليلة', c3Desc: 'ستايل روبلوكس: نار المخيم، حطب، سباحة، كلمات لغة الإشارة، وغزلان الظل!', c3Play: 'العب ▶',
+        insTitle: '📲 ثبّتي ألعاب بيسو على شاشة التلفون',
+        insIos: '🍎 <b>آيفون (Safari):</b> اضغطي زر المشاركة <b>⬆️</b> تحت ← اختاري <b>«إضافة إلى الشاشة الرئيسية»</b> ← <b>إضافة</b>.',
+        insAnd: '🤖 <b>أندرويد (Chrome):</b> اضغطي القائمة <b>⋮</b> فوق ← اختاري <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.',
+        pwaBtn: '📲 تثبيت التطبيق بضغطة وحدة',
+        tFoot: 'صُنعت بحب لبيسو 🖤✨'
+      },
+      en: {
+        tTitle: "Biso's Games 🖤", tSub: 'Pick a game and play instantly!', lang: 'AR',
+        c1Title: "Biso's Midnight Drive", c1Desc: 'Black & gold BISO supercar, nitro, coins, night/sunset/day!', c1Play: 'Play ▶',
+        c2Title: 'Town of Calm & Monsters 3D', c2Desc: '3D Brookhaven style: luxury villa, gray cat, Mansaf, ice cream, pool & monsters!', c2Play: 'Play ▶',
+        c3Title: "Biso's Forest — 99 Nights", c3Desc: 'Roblox-style campfire survival, swimming, sign language buddies & shadow deer!', c3Play: 'Play ▶',
+        insTitle: '📲 Add to your Phone Home Screen',
+        insIos: '🍎 <b>iPhone (Safari):</b> Tap <b>⬆️ Share</b> at the bottom → <b>"Add to Home Screen"</b> → <b>Add</b>.',
+        insAnd: '🤖 <b>Android (Chrome):</b> Tap menu <b>⋮</b> → <b>"Install app"</b> or <b>"Add to Home screen"</b>.',
+        pwaBtn: '📲 Install App (One Tap)',
+        tFoot: 'Made for Biso 🖤✨'
+      }
+    };
+    let lang = 'ar';
+    document.getElementById('langBtn').addEventListener('click', () => {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      const d = T[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langBtn').textContent = d.lang;
+      ['tTitle','tSub','c1Title','c1Desc','c1Play','c2Title','c2Desc','c2Play','c3Title','c3Desc','c3Play','insTitle','pwaBtn','tFoot']
+        .forEach((id) => { document.getElementById(id).textContent = d[id]; });
+      document.getElementById('insIos').innerHTML = d.insIos;
+      document.getElementById('insAnd').innerHTML = d.insAnd;
+    });
+  </script>
+</body>
+</html>
